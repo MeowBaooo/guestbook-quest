@@ -1,0 +1,1544 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>留言板闖關</title>
+<meta name="claude:search" content="ASP.NET MVC 留言板的闖關式學習網站。學習者依序通過 14 關，學 MVC、Web 三層架構、物件導向與增刪改查、搜尋、分頁；滑過程式碼可看每個單字與每一行的解釋，並有選擇題、打程式碼與簡答測驗。深青色科技風，背景有可拖曳的程式小物件。A gamified course for coding a guestbook in ASP.NET MVC.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Red+Hat+Mono:wght@400;600&display=swap">
+<style>
+/* 固定一套深青色配色。顏色代表架構的層：View 珊瑚、Controller 天藍、Service 薄荷、Model 淡紫、資料庫 黃 */
+:root{color-scheme:dark;--bg:#0b3d47;--deep:#072b33;--line:#2b6470;--ink:#eef7f5;--dim:#a9cbcd;--paper:#f2f7f5;--pink:#0d2b32;--soft:#4c676c;--rule:#cfdedb;
+--v:#ff8566;--c:#6bb8ff;--s:#7fe0c3;--m:#c9b0ff;--d:#ffcf4a;--mono:"Red Hat Mono",Consolas,Menlo,"Noto Sans TC",monospace}
+*{box-sizing:border-box;min-width:0}
+html{height:100%;scroll-padding-top:76px}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:400 16px/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.2;margin:0;font-weight:900;text-wrap:balance}h2{font-size:clamp(26px,3.6vw,36px)}h3{font-size:19px}
+p{margin:0 0 12px;max-width:44em}button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+code{font-family:var(--mono);font-size:.93em;padding:1px 5px;border-radius:4px;background:#dbe9e6;color:#0c3a44;overflow-wrap:anywhere}
+.btn{min-height:46px;padding:9px 22px;border:0;border-radius:8px;background:var(--d);color:#2a2000;font-weight:700}
+.btn.sub{background:none;box-shadow:inset 0 0 0 2px currentColor;color:inherit}.btn:hover{filter:brightness(1.07)}.btn:active{transform:translateY(2px)}.btn:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--d);outline-offset:3px}.paper :focus-visible{outline-color:#0b6a86}
+.wrap{width:min(1180px,100% - 36px);margin-inline:auto}
+main,main>*{pointer-events:none;position:relative}main .on,main button,main input,main textarea,main a,main .paper{pointer-events:auto}
+.paper,dialog{color-scheme:light}.paper{background:var(--paper);color:var(--pink);border-radius:14px;padding:clamp(18px,3vw,34px)}
+.view{display:none;padding-block:28px 90px}.view.show{display:block}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{position:sticky;top:0;z-index:20;background:var(--deep)}header .wrap{display:flex;align-items:center;gap:18px;min-height:60px}
+.logo{border:0;background:none;font-weight:900;font-size:18px;padding:8px 0;white-space:nowrap}nav{display:flex;gap:4px;margin-inline:auto 0}
+nav button{border:0;background:none;min-height:44px;padding:6px 13px;border-radius:8px;color:var(--dim);font-weight:500}nav button[aria-current=page]{color:var(--ink);background:#16505c}
+.rank{display:grid;grid-template-columns:auto 90px;gap:0 10px;align-items:center;border:0;background:none;text-align:start;font-size:14px;line-height:1.3;min-height:44px}
+.rank i{height:8px;border-radius:9px;background:#1d5763;overflow:hidden}.rank i b{display:block;height:100%;background:var(--d);transition:width .5s}
+@media(max-width:820px){header .wrap{gap:10px;justify-content:space-between}nav{position:fixed;inset:auto 0 0;z-index:20;background:var(--deep);justify-content:space-around;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));margin:0}nav button{flex:1;padding:6px 2px;font-size:15px}.inlevel nav{display:none}}
+/* 背景小物件 */
+#toys{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}.toy{position:absolute;left:0;top:0;border:0;background:none;padding:6px;pointer-events:auto;touch-action:none;cursor:grab;will-change:transform;user-select:none;-webkit-user-select:none}
+.toy:active{cursor:grabbing}.toy b{display:block;font:600 54px/1 var(--mono);color:#1f6473;text-shadow:1px 1px #17525f,2px 2px #17525f,3px 3px #134854,4px 4px #134854}.toy svg{display:block;overflow:visible}.toy.got b{color:#33889a}#toys{transition:opacity .4s}.past #toys{opacity:.28}
+#say{position:fixed;z-index:15;max-width:270px;background:var(--paper);color:var(--pink);border-radius:10px;padding:10px 14px;font-size:15px;line-height:1.5;pointer-events:none}#say strong{display:block}
+@media(max-width:820px){.toy b{font-size:38px}.toy svg{transform:scale(.75)}.inlevel #toys{display:none}}
+#toast{position:fixed;z-index:60;left:50%;bottom:84px;transform:translateX(-50%);background:var(--d);color:#2a2000;font-weight:700;padding:10px 20px;border-radius:9px;max-width:calc(100% - 32px)}
+.bit{position:fixed;z-index:50;font:600 26px var(--mono);pointer-events:none}
+</style>
+<div id="toys"></div><div id="say" role="status" hidden></div><div id="toast" role="status" hidden></div>
+<header><div class="wrap"><button class="logo" data-go="home">留言板闖關</button>
+<nav aria-label="主選單"><button data-go="home">地圖</button><button data-go="exam">考試</button><button data-go="board">我的留言板</button><button data-go="words">單字本</button></nav>
+<button class="rank" id="rank" aria-label="等級與設定"></button></div></header>
+<main>
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px 40px;align-items:center;min-height:min(680px,calc(100vh - 90px))}
+.hero h1{font-size:clamp(38px,5.4vw,64px);line-height:1.12;margin-bottom:18px}.hero p{font-size:18px;color:#d5e9e8;max-width:27em}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+#machine{width:100%;height:auto;display:block;max-height:640px;overflow:visible}#machine .pl{cursor:pointer;pointer-events:auto}#machine .pl>g{transition:transform .25s}#machine .pl:hover>g,#machine .pl.hot>g{transform:translateY(-9px)}#machine text{font-family:var(--mono)}
+#drop{transition:transform .55s cubic-bezier(.5,0,.4,1),opacity .2s}.try{display:flex;gap:8px;margin-top:24px;max-width:420px}.try input{flex:1;min-height:46px;border:2px solid var(--line);background:var(--deep);border-radius:8px;padding:6px 12px;font-size:16px}
+#mtext{min-height:3.4em;font-size:16px;color:var(--dim);margin-top:12px}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr);min-height:0}.hero h1{font-size:40px}#machine{max-height:430px}}
+</style>
+<section class="view" id="home"><div class="wrap">
+ <div class="hero"><div data-keep><div><h1>從零寫出<br>一個留言板</h1><p>會寫留言板，就會了增、刪、改、查。14 關帶你從 MVC 架構走到分頁功能，每一個單字都有白話解釋。</p><div class="row" id="cta"></div></div>
+ <form class="try" id="tryf"><input id="tryt" maxlength="12" placeholder="打一句留言試試" aria-label="試打一句留言"><button class="btn sub">送出</button></form><p id="mtext" class="on" aria-live="polite">送出一句話，看它怎麼穿過四層，存進資料庫。也可以點每一層看它的工作。</p></div>
+ <svg id="machine" viewBox="60 14 580 650" role="group" aria-label="留言板的四層架構"></svg></div>
+<style>
+.maphead{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between;margin:34px 0 26px}.maphead p{margin:0;color:var(--dim)}
+#map{position:relative;display:grid;gap:34px 10px}#map svg.tr{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.node{position:relative;z-index:1;border:0;background:none;padding:0;display:grid;justify-items:center;gap:4px;align-content:start;text-align:center;line-height:1.35}
+.chip{position:relative;width:96px;height:84px;border-radius:8px;display:grid;place-items:center;background:var(--z);color:#08262d;font:600 19px var(--mono);margin-block:9px 12px;box-shadow:0 5px 0 color-mix(in srgb,var(--z),#000 38%);transition:transform .15s}
+.chip::before,.chip::after{content:"";position:absolute;left:12px;right:12px;height:8px;background:repeating-linear-gradient(90deg,#d3e4e3 0 8px,transparent 8px 16px)}.chip::before{top:-8px}.chip::after{bottom:-12px;z-index:-1}
+.node:hover .chip{transform:translateY(-4px)}.node.lock .chip{background:#1a515d;color:#7da9ae;box-shadow:0 5px 0 #0c3640}.node.lock .chip::before,.node.lock .chip::after{opacity:.25}.node.lock{color:var(--dim)}
+.node.next .chip{outline:4px solid var(--paper);outline-offset:14px;border-radius:8px}.node strong,.node small{background:var(--bg);padding:0 8px;border-radius:4px}.node strong{font-weight:700;font-size:16px}.node small{font-size:14px;color:var(--dim)}.node .stars{background:var(--bg);padding:0 6px;box-sizing:content-box}.stars{display:flex;gap:2px;height:18px}.stars svg{width:18px;height:18px}
+.badges{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px 24px;margin-top:20px}.badge{display:grid;grid-template-columns:60px 1fr;gap:12px;align-items:center;font-size:14px;line-height:1.45;color:var(--dim)}.badge strong{display:block;font-size:16px;color:var(--ink)}.badge.no{opacity:.55}
+.badge i{font:600 15px var(--mono);height:60px;display:grid;place-items:center;background:var(--d);color:#2a2000;clip-path:polygon(50% 0,94% 25%,94% 75%,50% 100%,6% 75%,6% 25%)}.badge.no i{background:#2b6470;color:var(--ink)}
+.cert{border:3px solid var(--pink);padding:clamp(20px,4vw,44px);text-align:center;border-radius:4px}.cert input{border:0;border-bottom:2px solid var(--pink);background:none;text-align:center;font-size:28px;font-weight:900;width:min(320px,100%)}.cert p{margin:14px auto}
+footer{color:var(--dim);font-size:14px;margin-top:60px}
+@media(max-width:820px){.chip{width:80px;height:72px;font-size:16px}#map{gap:26px 4px}.node strong{font-size:15px}}
+</style>
+ <div class="maphead"><div data-keep><h2>關卡地圖</h2></div><p id="mapsum"></p></div>
+ <div id="map"></div>
+ <div class="maphead"><h2>徽章</h2></div><div class="badges" id="badges"></div>
+ <div id="certbox" style="margin-top:50px"></div>
+ <footer><p>程式範例依課本第八章「基礎實作：留言版實作」整理，解釋與題目為自行撰寫。第 1 到 3 關是第八章以外的基礎觀念；標示「課本沒寫的補充」的段落，也不是課本內容。</p></footer>
+</div></section>
+<style>
+.lvhead{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;margin-bottom:18px}.lvhead p{margin:4px 0 0;color:#d5e9e8}.back{border:0;background:none;color:var(--dim);padding:8px 0;min-height:44px}
+.tabs{display:flex;gap:4px;overflow-x:auto}.tabs button{flex:none;border:0;min-height:48px;padding:8px 20px;border-radius:10px 10px 0 0;background:#17505c;color:#cfe5e5;font-weight:700}.tabs button[aria-selected=true]{background:var(--paper);color:var(--pink)}
+#lvbody{border-top-left-radius:0}.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 44px}.keyline{background:var(--d);color:#2a2000;font-weight:700;font-size:19px;line-height:1.5;padding:14px 20px;border-radius:8px;margin:4px 0 0}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.5}th,td{text-align:start;padding:9px 10px 9px 0;border-bottom:1px solid var(--rule);vertical-align:top}th{color:var(--soft);font-weight:500}
+.ex{background:#e6def8;color:#2c1f4d;border-radius:8px;padding:14px 18px;margin-top:20px;font-size:15px}.ex strong{display:block}.ex p{margin:0;max-width:none}.ex code{background:#d3c6f0;color:#2c1f4d}.end{display:flex;justify-content:flex-end;gap:12px;margin-top:26px;flex-wrap:wrap}
+.flow{position:relative;height:clamp(300px,42vw,390px);background:var(--bg);border-radius:12px;color:var(--ink);overflow:hidden}.flow svg.w{position:absolute;inset:0;width:100%;height:100%}.st{position:absolute;transform:translate(-50%,-50%);width:clamp(82px,17vw,150px);padding:12px 4px;border-radius:10px;text-align:center;color:#08262d;font-weight:700;font-size:clamp(14px,1.7vw,17px);line-height:1.3;background:color-mix(in srgb,var(--k) 62%,var(--bg));transition:background .3s,transform .3s}.st.hot{background:var(--k);transform:translate(-50%,-50%) scale(1.1)}.st small{display:block;font-weight:400;font-size:13px}
+#pk{position:absolute;transform:translate(-50%,-50%);transition:left .7s ease-in-out,top .7s ease-in-out;width:42px;height:30px;background:var(--paper);border-radius:4px;box-shadow:0 0 0 3px var(--deep);z-index:3}#pk::after{content:"";position:absolute;inset:8px 7px auto;height:3px;background:var(--pink);box-shadow:0 7px var(--rule)}
+.fsteps{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;margin-top:16px}.fsteps p{margin:0;font-size:18px;font-weight:500;min-height:3.4em;display:grid;align-content:center;max-width:none}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}.tabs button{padding:8px 15px}.fsteps{grid-template-columns:1fr 1fr}.fsteps p{grid-column:1/-1;order:-1}}
+/* 程式碼 */
+.codebox{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;align-items:start}.files{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:4px}.files button{flex:none;border:0;border-radius:7px;min-height:44px;padding:6px 13px;background:#dbe9e6;font-size:14px}.files button[aria-selected=true]{background:var(--pink);color:#fff}
+.src{background:var(--deep);color:#e3f1ef;border-radius:10px;padding:12px 0;font:400 15px/1.75 var(--mono);overflow:hidden}.ln{display:grid;grid-template-columns:38px minmax(0,1fr);padding-right:12px;border-radius:0;outline-offset:-3px!important}.ln::before{content:attr(data-n);text-align:right;padding-right:12px;color:#5c8a92;font-size:13px;line-height:2}.ln.hot{background:#124652}.ln>span{white-space:pre-wrap;overflow-wrap:anywhere}
+.w{border-radius:3px;cursor:help}.w.hot{background:var(--d);color:#2a2000!important}.kw{color:#8fc7ff}.ty{color:#7fe0c3}.str{color:#ffb39c}.sql{color:#ffcf4a;font-weight:600}.num{color:#d6c2ff}.tag{color:#ff9d84}.com{color:#87aeb2}.txt{color:#fff}
+.tip{position:sticky;top:76px;background:#fff;border:2px solid var(--pink);border-radius:10px;padding:16px 18px;min-height:300px;font-size:15px;line-height:1.6}.tip dt{color:var(--soft);font-size:14px;margin-top:12px}.tip dd{margin:0}.tip .word{font:600 25px/1.3 var(--mono);overflow-wrap:anywhere;color:#0a5870}.tip footer{margin-top:14px;padding-top:10px;border-top:1px solid var(--rule);color:var(--soft);font-size:14px}
+.note{font-size:15px;color:var(--soft);margin:10px 0 0}.todo{list-style:none;padding:0;margin:12px 0 0;counter-reset:t}.todo label{display:grid;grid-template-columns:24px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--rule);cursor:pointer}.todo input{width:20px;height:20px;margin:4px 0 0;accent-color:#0b6a86}.todo input:checked+span{color:var(--soft);text-decoration:line-through}
+@media(max-width:900px){.codebox{grid-template-columns:minmax(0,1fr)}.tip{position:sticky;top:auto;bottom:8px;min-height:0;max-height:44vh;overflow:auto;padding:12px 15px;box-shadow:0 -6px 24px #0005;z-index:5}.tip .word{font-size:20px}.tip dt{margin-top:6px}.tip footer{display:none}.src{font-size:14px}.ln{grid-template-columns:30px minmax(0,1fr)}.ln::before{padding-right:8px;font-size:13px}}
+</style>
+<section class="view" id="level"><div class="wrap"><button class="back" data-go="home">回到地圖</button><div class="lvhead"><div data-keep><h2 id="lvname"></h2><p id="lvgoal"></p></div></div><div class="tabs on" id="lvtabs" role="tablist"></div><div class="paper" id="lvbody"></div></div></section>
+<style>
+.qbar{display:flex;gap:4px;margin-bottom:20px}.qbar i{flex:1;height:8px;border-radius:4px;background:var(--rule)}.qbar i.ok{background:#1f9d78}.qbar i.no{background:#e0563a}.qbar i.now{background:var(--pink)}
+.qq{font-size:21px;font-weight:700;line-height:1.5;max-width:none;white-space:pre-line}.kind{color:var(--soft);font-size:15px;margin:0 0 4px}.opts{display:grid;gap:10px;margin-top:16px}.opt{text-align:start;border:2px solid #b8cecb;background:#fff;border-radius:9px;padding:12px 16px;min-height:52px}.opt:not(:disabled):hover{border-color:var(--pink)}.opt:disabled{cursor:default;color:var(--pink)}.opt small{display:block;font-size:15px;color:var(--soft);margin-top:3px}.opt.ok{border-color:#1f9d78;background:#dcf3ea}.opt.no{border-color:#e0563a;background:#fde5de}
+.ans{width:100%;border:2px solid #b8cecb;border-radius:9px;background:#fff;padding:12px 14px;font-size:16px;margin:12px 0;resize:vertical}.ans.code{font-family:var(--mono);background:var(--deep);color:#fff;border-color:var(--deep)}.ctx{background:var(--deep);color:#a9cbcd;font:15px/1.7 var(--mono);padding:12px 14px;border-radius:9px;white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 0}
+.fb{border-radius:9px;padding:14px 18px;margin-top:16px;background:#e3ecea}.fb.ok{background:#dcf3ea}.fb.no{background:#fde5de}.fb p{margin:4px 0;max-width:none}.fb pre{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font:600 15px/1.6 var(--mono)}
+.score{display:grid;grid-template-columns:auto 1fr;gap:10px 30px;align-items:center}.score b{font-size:76px;line-height:1;font-weight:900}.score .stars,.score .stars svg{height:34px}.score .stars svg{width:34px}.review{margin-top:24px}.review details{border-bottom:1px solid var(--rule);padding:10px 0}.review summary{cursor:pointer;font-weight:500;min-height:32px}
+.picks{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 20px;border:0;padding:0}.picks legend{padding:0;margin-bottom:8px;font-weight:700}.picks label{display:inline-flex;gap:8px;align-items:center;border:2px solid #b8cecb;border-radius:9px;padding:8px 16px;min-height:46px;background:#fff;cursor:pointer}.picks label:has(:checked){border-color:var(--pink);background:#dbe9e6}.picks input{accent-color:#0b6a86;width:18px;height:18px}
+</style>
+<section class="view" id="exam"><div class="wrap"><div class="lvhead"><div data-keep><h2>考試</h2><p>自己決定範圍與題型。每一題作答後都會看到解釋。</p></div></div><div class="paper" id="exbody"></div></div></section>
+<style>
+.bd{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px;align-items:start}.web{padding:0;overflow:hidden}.url{background:#d5e4e1;padding:10px 16px;font:14px/1.5 var(--mono);overflow-wrap:anywhere}.page{padding:clamp(16px,2.6vw,28px)}.page h3{font-size:23px;margin:0 0 10px}.lockmsg{border:2px dashed #b8cecb;border-radius:8px;padding:9px 14px;margin:0 0 14px;color:var(--soft);font-size:15px;max-width:none}
+.fld{display:grid;grid-template-columns:90px minmax(0,1fr);gap:4px 10px;align-items:center;margin-bottom:8px}.fld input{border:1.5px solid #8fabab;border-radius:5px;min-height:44px;padding:6px 10px;background:#fff;font-size:16px}.fld em{grid-column:2;color:#b3311a;font-style:normal;font-size:15px}.msg{border-top:1px solid var(--rule);padding:12px 0}.msg p{margin:0;overflow-wrap:anywhere}.msg small{color:var(--soft);font-size:14px}.msg .re{margin-top:6px;padding-left:14px;border-left:3px solid #1f9d78}.lk{border:0;background:none;color:#075f86;text-decoration:underline;padding:6px 10px 6px 0;min-height:44px}.pg{display:flex;flex-wrap:wrap;gap:2px}.pg b{padding:9px 10px}
+.log{background:var(--deep);border-radius:14px;padding:20px;pointer-events:auto}.log h3{margin-bottom:10px}.log ol{padding-left:22px;margin:0;font-size:15px}.log li{margin-bottom:7px}.log pre{background:#0b3d47;border-radius:8px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.65 var(--mono);color:var(--d);margin:12px 0 0}.err{background:#fff3a8;color:#4a1200;padding:14px;border-radius:8px;margin-bottom:14px;overflow-wrap:anywhere}
+#wq{width:100%;min-height:50px;border:2px solid #b8cecb;border-radius:9px;padding:8px 16px;font-size:17px;background:#fff}#wl{columns:2 340px;column-gap:40px;margin-top:20px}.wd{break-inside:avoid;padding:12px 0;border-bottom:1px solid var(--rule);font-size:15px;line-height:1.6}.wd b{font:600 18px var(--mono);color:#0a5870}.wd small{color:var(--soft);font-size:14px;margin-left:8px}.wd p{margin:2px 0 0}
+dialog{border:0;border-radius:14px;background:var(--paper);color:var(--pink);width:min(480px,calc(100% - 32px));padding:26px}dialog::backdrop{background:#04181dcc}dialog h3{margin-bottom:14px;font-size:22px}dialog .sw{display:grid;grid-template-columns:24px 1fr;gap:12px;padding:10px 0;cursor:pointer}dialog .sw input{width:20px;height:20px;margin-top:4px;accent-color:#0b6a86}dialog textarea{width:100%;font:15px/1.5 var(--mono);border:2px solid #b8cecb;border-radius:8px;padding:10px;background:#fff}
+@media(max-width:820px){.bd{grid-template-columns:minmax(0,1fr)}.fld{grid-template-columns:76px minmax(0,1fr)}}
+</style>
+<section class="view" id="board"><div class="wrap"><div class="lvhead"><div data-keep><h2>我的留言板</h2><p>每過一關，這個留言板就多一個功能。旁邊的紀錄會顯示背後執行的步驟與 SQL。</p></div></div><div class="bd"><div class="paper web"><div class="url" id="url"></div><div class="page" id="page"></div></div><div class="log" id="log" aria-live="polite"></div></div></div></section>
+<section class="view" id="words"><div class="wrap"><div class="lvhead"><div data-keep><h2>單字本</h2><p>忘記哪個字是什麼意思，就來這裡查。</p></div></div><div class="paper"><input id="wq" type="search" placeholder="輸入單字或中文，例如 readonly、關閉連線" aria-label="搜尋單字"><div id="wl"></div></div></div></section>
+</main>
+<dialog id="set" aria-labelledby="sett"><h3 id="sett">等級與設定</h3><div id="setb"></div></dialog>
+<script>
+/* 逐字解釋字典：每行「單字｜意思｜為什麼用它，而不是別的」。前綴 sql: html: gen: 代表只在該情境使用 */
+const DICT_SRC = String.raw`
+public｜公開，專案裡其他類別都能使用。｜若寫 private，只有自己類別內部能用，Controller 就呼叫不到。
+private｜私有，只有這個類別自己能用。｜連線與 Service 物件不需要給外面碰，所以不用 public，避免被別人改掉。
+readonly｜唯讀，只能在宣告或建構式裡給值，之後不能再換。｜不用 const，因為 const 要在編譯時就知道值，而物件與設定檔的值要執行時才拿得到。
+static｜屬於類別本身，全部物件共用一份。｜連線字串每個物件都一樣，不必每次 new 都再讀一次設定檔。
+class｜類別，用來描述一種東西有哪些資料、會做哪些事的設計圖。｜不用 struct，因為資料模型要能是 null，也要能被參考傳遞。
+void｜這個方法做完就好，不回傳任何東西。｜新增、修改、刪除只要執行，不需要交資料回去；要交資料時才寫型別，例如 List。
+return｜結束方法，並把後面的結果交回給呼叫的人。｜沒有 return，呼叫的人就拿不到結果。
+new｜依照類別這張設計圖，做出一個真正的物件。｜只宣告不 new，變數會是 null，一使用就會出錯。
+get｜允許讀取這個屬性。｜只留 get、不寫 set，就變成外面只能看、不能改。
+set｜允許寫入這個屬性。｜表單送來的值要能塞進物件，所以資料模型的屬性需要 set。
+int｜整數型別。｜編號與頁數不會有小數，用 int 就好，不必用 double。
+string｜文字型別。｜名字與內容是文字；單一字元才用 char。
+bool｜只有 true 或 false 兩種值。｜「能不能修改」只有兩種答案，用 bool 比用 0 和 1 清楚。
+var｜讓編譯器自動判斷型別。｜右邊已看得出型別時少打字；型別仍是固定的，和 JavaScript 的 var 不同。
+if｜如果條件成立，才執行大括號裡的內容。｜條件是範圍或複雜判斷時用 if；要比對很多固定值才考慮 switch。
+else｜前面的 if 不成立時，走這裡。｜確保「有資料」和「沒資料」兩種情況一定會走其中一邊。
+while｜條件成立就一直重複。｜事先不知道資料庫有幾筆，所以不用 for 而用 while。
+for｜知道起點與終點時用的迴圈。｜頁碼有明確的開始與結束，用 for 最直覺。
+foreach｜把集合裡的東西一個一個拿出來。｜不用自己管索引 i，不會超出範圍，比 for 安全。
+in｜foreach 的一部分，意思是「從哪個集合裡拿」。｜固定語法，foreach 一定要搭配 in。
+try｜先試著執行，出錯會跳到 catch。｜資料庫可能連不上；沒有 try，出錯時就沒機會自己處理。
+catch｜接住 try 裡發生的錯誤。｜不接的話，錯誤會直接往外丟，沒機會加上自己的處理。
+finally｜不管成功或失敗，最後一定會執行。｜關閉連線放這裡，不放 try 最後一行，因為出錯時 try 後半段會被跳過。
+throw｜把錯誤往外丟，讓呼叫的人知道。｜如果接住後什麼都不做，畫面看起來正常，其實資料沒存進去。
+this｜指「目前這個物件自己」。｜可以清楚區分是物件的屬性，還是方法的參數。
+null｜什麼都沒有。｜和空字串不同：空字串是「有值，但內容是空的」。
+using｜在 Razor 裡搭配 BeginForm，區塊結束時自動補上 form 的結尾標籤。｜不用 using 就得自己記得呼叫 EndForm，容易漏掉。
+model｜小寫 model：指定這個 View 接收的型別，或 Lambda 裡代表那個物件的變數名。｜大寫 Model 才是真正拿到的資料，兩個不要混用。
+Model｜Controller 用 return View(Data) 傳進來的那份資料。｜比 ViewBag 好，因為有型別，打錯欄位名稱 Visual Studio 會提示。
+Exception｜所有錯誤的共同類別。｜用它可以接住任何錯誤；若只想處理資料庫錯誤，可改用 SqlException。
+e｜接到的錯誤物件，變數名稱可自取。｜e 是 exception 的慣用縮寫。
+Message｜錯誤的文字說明。｜比起整包錯誤物件，文字說明比較容易看懂。
+ToString｜把資料轉成文字。｜資料庫讀出來的是 object，不能直接放進 string 屬性。
+Id｜留言的編號，每筆都不同。｜名字會重複，所以用編號找資料，不用名字找。
+Name｜留言者的名字。｜
+Content｜留言內容。｜
+CreateTime｜新增留言的時間。｜
+Reply｜回覆內容，也是回覆功能的 Action 名稱。｜
+ReplyTime｜回覆的時間；還沒回覆時是 null。｜用它就能判斷「回覆過了沒」，不必另外加一個欄位。
+DateTime｜日期加時間的型別。｜不用 string 存時間，因為文字不好排序，也不能計算。
+Now｜現在的日期與時間（伺服器的時間）。｜由伺服器產生，不讓使用者自己填，才不會被亂改。
+Guestbooks｜留言的類別名稱，和資料表同名。｜名稱與欄位對得上資料表，讀寫時不容易搞混。
+GuestbooksViewModel｜給頁面使用的模型，把這一頁需要的資料裝在一起。｜頁面除了留言還要搜尋字、頁碼，只傳 Guestbooks 不夠裝。
+GuestbooksDBService｜專門處理留言資料庫的類別。｜SQL 集中放這裡，不散落在每個 Controller。
+GuestbooksController｜處理留言相關請求的控制器。｜結尾一定要是 Controller，MVC 才找得到它；網址則寫 /Guestbooks。
+GuestbookService｜Controller 裡的 Service 物件，要用資料庫功能就找它。｜
+Controller｜MVC 內建的控制器父類別。｜繼承它才有 View()、RedirectToAction() 這些方法可用。
+List｜可以自動變長的清單。｜不用陣列，因為陣列一開始就要決定長度，而留言數量不固定。
+DataList｜裝著很多筆留言的清單。｜
+Data｜一份資料的變數名稱；依情況是一筆留言或整頁資料。｜
+newData｜要新增的那筆留言。｜
+UpdateData｜要修改的那筆留言，裡面是新的內容。｜
+ReplyData｜要回覆的那筆留言。｜
+item｜迴圈目前拿到的那一筆留言。｜
+Add｜把一筆資料加到清單最後面。｜List 才有 Add，陣列沒有，這也是選 List 的原因。
+Count｜清單裡有幾筆。｜List 用 Count，陣列用 Length，不要混用。
+Equals｜比較兩個值是否相等。｜這裡寫成 == 0 也可以，結果相同。
+cnstr｜連線字串，記錄資料庫在哪、叫什麼名字。｜取出來存成變數，不把位址直接寫死在程式裡。
+conn｜和資料庫之間的連線物件。｜
+cmd｜SQL 指令物件。｜
+dr｜資料讀取器，指向目前讀到的那一筆。｜
+sql｜存放 SQL 語法的文字變數。｜先存成變數，除錯時可以直接看組出來的語法對不對。
+ConfigurationManager｜讀取 Web.config 設定的工具。｜設定改了不用重新編譯程式，比直接寫死好維護。
+ConnectionStrings｜Web.config 裡所有的連線字串。｜
+ConnectionString｜取出那一筆連線字串的文字內容。｜注意沒有 s：有 s 的是整組，沒 s 的是其中一條的內容。
+SqlConnection｜連到 SQL Server 的連線。｜用的是 SQL Server 所以選它；MySQL 要換成 MySqlConnection。
+SqlCommand｜把 SQL 語法和連線綁在一起，準備執行。｜SQL 只是文字，要靠它才能真的送去資料庫。
+SqlDataReader｜一次往前讀一筆的讀取器。｜比 DataTable 省記憶體，適合「讀完就轉成物件」。
+ExecuteReader｜執行 SELECT，拿回很多筆資料。｜有資料要讀才用它；新增修改刪除用 ExecuteNonQuery。
+ExecuteNonQuery｜執行不會回傳資料列的指令。｜INSERT、UPDATE、DELETE 用它，會得到影響了幾筆。
+Open｜打開資料庫連線。｜連線沒打開就執行指令會出錯。
+Close｜關閉資料庫連線。｜連線數量有限，不關會越積越多，最後連不進去。
+Read｜往下讀一筆，有資料回傳 true，沒有回傳 false。｜剛拿到讀取器時還沒指向任何一筆，所以一定要先 Read。
+Convert｜型別轉換工具。｜資料庫給的是 object，要轉成 int 或 DateTime 才能存進屬性。
+ToInt32｜轉成 int 整數。｜int 就是 32 位元整數，所以叫 ToInt32。
+ToDateTime｜轉成日期時間。｜
+ToDouble｜轉成有小數的數字。｜整數除整數會把小數丟掉，頁數就會算錯，所以先轉小數。
+DBNull｜代表資料庫裡的 NULL。｜資料庫的 NULL 不等於 C# 的 null，所以要用 DBNull 來比。
+Value｜取出 DBNull 的那個值來比較。｜
+GetDataList｜取得留言清單的方法。｜
+GetDataById｜用編號取得一筆留言。｜
+InsertGuestbooks｜新增留言的方法。｜
+UpdateGuestbooks｜修改留言的方法。｜
+ReplyGuestbooks｜寫入回覆的方法。｜
+DeleteGuestbooks｜刪除留言的方法。｜
+CheckUpdate｜檢查這筆留言能不能改。｜獨立成方法，修改和回覆都能共用，不必寫兩次。
+SetMaxPaging｜算出總共有幾頁。｜
+GetAllDataList｜只拿目前這一頁的留言。｜
+ActionResult｜Action 的回傳型別，可以是頁面、轉址等結果。｜不用 string，因為同一個 Action 可能回傳頁面，也可能轉址。
+Index｜預設的首頁 Action。｜預設路由沒指定 Action 時會找 Index，所以首頁叫這個名字。
+Create｜新增留言的 Action。｜
+Edit｜修改留言的 Action。｜
+Delete｜刪除留言的 Action。｜
+View｜回傳一個完整頁面，括號裡放要帶過去的資料。｜和 PartialView 不同，View 會套用整個網站的版面。
+PartialView｜回傳一小塊頁面，不套版面。｜新增表單要塞進首頁裡，若用 View() 會連選單和頁尾都重複一次。
+RedirectToAction｜叫瀏覽器改去另一個 Action。｜不直接 return View，否則使用者按重新整理會再送出一次表單。
+HttpPost｜只接受 POST 送來的請求。｜兩個 Create 同名，靠它分辨：開頁面是 GET，送表單是 POST。
+Bind｜指定要接收表單的哪些欄位。｜不限制的話，別人可以多塞欄位，例如偷改 ReplyTime。
+Include｜列出允許接收的欄位。｜用「只允許這些」比「排除那些」安全，新增欄位時不會漏掉。
+Search｜搜尋關鍵字。｜
+FormMethod｜表單的送出方式。｜
+Get｜用 GET 送出，條件會出現在網址上。｜搜尋不會改資料，用 GET 可以把結果網址存起來或分享。
+Html｜Razor 的 HTML 小幫手。｜用它產生欄位，name 會自動對上 Model，不用怕打錯。
+Action｜在這個位置執行另一個 Action，把結果放進來。｜和 ActionLink 不同：Action 是直接顯示，ActionLink 是產生連結。
+ActionLink｜產生一個連到某個 Action 的超連結。｜比自己寫 a 標籤好，路由改了網址會自動跟著變。
+BeginForm｜產生 form 標籤。｜會自動算出送出的網址，不必自己寫 action。
+LabelFor｜產生欄位名稱。｜名稱取自 DisplayName，改一個地方全部一起變。
+TextBoxFor｜產生文字輸入框。｜比手寫 input 好：會自動帶入原本的值與驗證設定。
+ValidationMessageFor｜驗證沒過時，在這裡顯示錯誤訊息。｜沒放它，驗證仍會擋，但使用者不知道錯在哪。
+DisplayNameFor｜顯示欄位的名稱。｜只要文字用它；要產生 label 標籤用 LabelFor。
+ViewBag｜臨時袋子，可以從一邊丟資料到另一邊。｜只適合頁面標題這種小東西，主要資料請用 Model。
+Title｜頁面標題，會顯示在瀏覽器分頁上。｜
+section｜定義一個區塊，交給版面指定的位置顯示。｜JavaScript 要放在頁面底部，所以用 section 送過去。
+Scripts｜版面預留給 JavaScript 的區塊，也是載入 JS 的工具。｜
+Render｜把那一包檔案輸出成 script 標籤。｜
+DisplayName｜設定欄位要顯示的名稱。｜沒設定的話，畫面會直接顯示英文屬性名 Name。
+Required｜必填。｜寫在 Model，所有用到它的頁面都會檢查，不用每頁各寫一次。
+StringLength｜限制文字長度。｜數字要和資料表的 nvarchar 長度一致，否則寫入時會出錯。
+ErrorMessage｜驗證沒過時要顯示的文字。｜不寫的話會出現系統預設訊息，使用者比較難看懂。
+IsNullOrWhiteSpace｜檢查是不是 null、空字串，或只有空白。｜比 == "" 完整，使用者只打空白鍵也擋得到。
+Empty｜空字串，等於 ""。｜寫 string.Empty 比 "" 更容易看出是故意留空。
+ForPaging｜專門管理分頁的類別。｜把頁碼規則集中起來，其他頁面要分頁也能直接用。
+Paging｜分頁物件，記錄目前頁與總頁數。｜
+paging｜分頁物件（參數名稱用小寫開頭）。｜
+NowPage｜目前在第幾頁。｜
+MaxPage｜最後一頁是第幾頁。｜
+ItemNum｜一頁顯示幾筆，這裡是 5。｜只寫在一個地方，以後想改成 10 筆只要改這裡。
+SetRightPage｜把不合理的頁碼修正回來。｜頁碼寫在網址上，使用者可以自己亂改，所以一定要檢查。
+Page｜使用者要看的頁碼。｜
+page｜迴圈目前跑到的頁碼。｜
+Row｜總共有幾筆留言。｜
+Math｜數學工具類別。｜
+Ceiling｜無條件進位。｜不用四捨五入：11 筆每頁 5 筆是 2.2 頁，四捨五入變 2 頁，第 11 筆就看不到了。
+true｜成立。｜
+false｜不成立。｜
+;｜一個敘述的結束。｜C# 靠分號判斷結束，不是靠換行，漏掉會編譯失敗。
+{｜區塊開始。｜C# 用大括號決定範圍，不像 Python 靠縮排。
+}｜區塊結束。｜每個 { 都要有一個 } 配對。
+(｜小括號開始，裡面放參數或條件。｜
+)｜小括號結束。｜
+[｜中括號：放屬性標籤，或用名稱、位置取值。｜
+]｜中括號結束。｜
+.｜「的」：取用某個東西裡面的成員。｜
+,｜分隔多個項目。｜
+=｜把右邊的值指定給左邊。｜一個等號是「給值」，兩個等號才是「比較」。
+==｜比較左右是否相等。｜一個 = 是給值；在 if 裡寫錯，多半會編譯失敗，是新手常見的錯誤。
+!=｜不等於。｜
+!｜相反，把 true 變 false。｜
+&&｜而且，兩邊都要成立。｜左邊不成立就不看右邊，所以先檢查 null 才不會出錯；單一個 & 兩邊都會執行。
+||｜或者，其中一邊成立就可以。｜
+=>｜Lambda 箭頭，左邊是輸入，右邊是要取的東西。｜用 model => model.Name 而不用 "Name" 文字，打錯字時會提示。
+<｜小於。｜
+>｜大於。｜
+<=｜小於或等於。｜
+>=｜大於或等於。｜
+gen:<｜泛型開始，裡面寫清單要裝什麼型別。｜指定型別後，放錯東西編譯時就會被擋下來。
+gen:>｜泛型結束。｜
++｜相加。｜
+-｜相減。｜
+*｜相乘。｜
+/｜相除。｜
+++｜加 1。｜等於 Row = Row + 1，寫起來比較短。
+:｜類別後面的冒號代表「繼承」。｜繼承之後，父類別的功能可以直接用。
+?｜放在型別後面，代表可以是 null。｜DateTime 本身不能是 null；還沒回覆就沒有時間，所以要加問號。
+$@｜字串前綴：$ 可以用 { } 放變數，@ 可以換行。｜比用 + 一段一段接起來好讀。
+@｜在 Razor 裡代表「從這裡開始是 C#」；在字串前代表照原樣、可換行。｜沒有 @，Razor 會把它當成一般文字印出來。
+"｜雙引號，包住文字。｜C# 文字用雙引號，單引號只能放一個字元。
+#region｜把一段程式碼收合起來，方便閱讀。｜只影響編輯器畫面，不影響執行結果。
+#endregion｜收合區段的結尾。｜
+0｜數字 0。｜
+1｜數字 1；頁碼從 1 開始，不是 0。｜
+5｜一頁 5 筆。｜
+6｜往前後各推幾頁的範圍。｜
+20｜最多 20 個字，和資料表 nvarchar(20) 一致。｜
+100｜最多 100 個字，和資料表 nvarchar(100) 一致。｜
+WebApplication1｜專案的命名空間，會跟你建立的專案名稱一樣。｜專案名稱不同時，這裡要跟著改。
+ViewModels｜放 ViewModel 的資料夾。｜
+Models｜放資料模型的資料夾。｜
+sql:SELECT｜查詢，把資料拿出來。｜增刪改查裡的「查」。
+sql:INSERT｜新增一筆資料。｜增刪改查裡的「增」。
+sql:INTO｜要放進哪一張表。｜固定搭配 INSERT。
+sql:VALUES｜後面放要寫入的值，順序要和欄位一樣。｜
+sql:UPDATE｜修改已存在的資料。｜增刪改查裡的「改」；回覆留言也是 UPDATE，因為那筆留言本來就在。
+sql:SET｜指定哪個欄位改成什麼值。｜固定搭配 UPDATE。
+sql:DELETE｜刪除整筆資料。｜增刪改查裡的「刪」；只想清空某一欄要用 UPDATE。
+sql:FROM｜從哪一張表。｜
+sql:WHERE｜條件，只處理符合的資料。｜UPDATE 和 DELETE 忘了寫 WHERE，整張表都會被改掉或刪掉。
+sql:LIKE｜模糊比對。｜用 = 必須整段一模一樣，搜尋只記得幾個字，所以用 LIKE。
+sql:OR｜或者，任一條件成立即可。｜用 AND 的話，名字、內容、回覆都要同時有關鍵字才找得到。
+sql:AND｜而且；和 BETWEEN 搭配時代表「到」。｜
+sql:BETWEEN｜介於兩個數字之間，頭尾都包含。｜比寫 >= 和 <= 兩個條件短。
+sql:row_number｜替每一筆資料編上連續的列號。｜不直接用 Id，因為刪除過留言後 Id 會跳號，每頁筆數就不準。
+sql:OVER｜說明列號要依什麼規則編。｜row_number 一定要搭配它。
+sql:order｜排序。｜
+sql:by｜依照哪個欄位。｜
+sql:AS｜取別名。｜
+sql:sort｜列號這一欄的別名。｜
+sql:m｜把括號裡的查詢結果取名叫 m。｜SQL Server 規定子查詢放在 FROM 裡一定要取名字。
+sql:*｜所有欄位。｜
+sql:%｜任意文字。放在前後代表「中間有這個字就算」。｜只寫 '關鍵字%' 的話，只找得到開頭符合的。
+sql:'｜SQL 用單引號包住文字。｜SQL 的文字用單引號，和 C# 的雙引號不同。
+sql:=｜等於。｜SQL 比較用一個 =，C# 比較用兩個 ==。
+sql:CREATE｜建立。｜
+sql:TABLE｜資料表。｜
+sql:int｜整數。｜
+sql:nvarchar｜可存中文、長度可變的文字。｜不用 varchar，因為 varchar 存中文容易變成問號。
+sql:datetime｜日期時間。｜
+sql:NOT｜不可以；和 NULL 合用代表必填。｜
+sql:NULL｜沒有值。｜回覆欄位一開始是空的，所以要允許 NULL。
+sql:IDENTITY｜自動編號。｜由資料庫自己加 1，不用程式自己算，兩個人同時留言也不會撞號。
+sql:PRIMARY｜主鍵的一部分：PRIMARY KEY。｜
+sql:KEY｜主鍵，每筆資料的唯一代表。｜有主鍵，修改和刪除才能準確找到一筆。
+html:table｜表格。｜
+html:tr｜表格的一列。｜
+html:td｜列裡的一格。｜
+html:div｜一個區塊。｜
+html:h2｜第二層標題。｜
+html:h3｜第三層標題。｜
+html:b｜粗體。｜目前頁碼用粗體、不做成連結，使用者才知道自己在哪一頁。
+html:input｜輸入元件。｜
+html:text｜Razor 的特別標籤：在 C# 區塊裡直接輸出文字，本身不會出現在網頁上。｜沒有它，Razor 會把中文當成 C# 而出錯。
+html:type｜輸入元件的種類。｜submit 按下去會送出表單；button 不會。
+html:value｜按鈕上顯示的文字。｜
+html:id｜這個元素的名字。｜
+html:colspan｜這一格要橫跨幾欄。｜
+html:connectionStrings｜放連線字串的區塊。｜
+html:add｜新增一筆設定。｜
+html:name｜這條連線字串的名字，C# 用它來找。｜名字要和程式裡的一字不差，不然會得到 null。
+html:connectionString｜連線的詳細內容。｜
+html:providerName｜使用哪一種資料庫驅動程式。｜SQL Server 就寫 System.Data.SqlClient。
+html:<｜標籤開始。｜
+html:>｜標籤結束。｜
+html:</｜結尾標籤開始。｜
+html:/>｜自我結束的標籤，不需要另外寫結尾。｜
+html:=｜設定屬性的值。｜
+`;
+const DICT = {};
+DICT_SRC.trim().split('\n').forEach(l => { const [k, m, w] = l.split('｜'); DICT[k] = { m, w: w || '' }; });
+
+/* 補上「為什麼用它」 */
+const WHY_SRC = String.raw`
+(｜方法一定要有小括號，就算沒有參數也要寫 ()。
+)｜和前面的 ( 成對，少一個就會編譯失敗。
+[｜取清單第幾筆、取欄位值、貼屬性標籤都用中括號，不能換成小括號。
+]｜和前面的 [ 成對。
+.｜C# 一律用點；C++ 的 -> 在這裡用不到。
+,｜分號是結束整句，逗號只是隔開同一句裡的項目。
+!｜放在條件最前面，比寫成 == false 短。
+!=｜想表達「不是」時用它，比先寫 == 再反過來清楚。
+<｜不含等於；要包含等於就用 <=。
+>｜不含等於；要包含等於就用 >=。
+<=｜頁碼可以等於最後一頁，所以要包含等於。
++｜公式最後 +1，因為第一筆是從 1 開始數，不是 0。
+-｜頁碼先減 1，才能算出前面已經顯示過幾筆。
+*｜每頁筆數固定，用乘法直接算出位置，不用一頁一頁加。
+/｜總筆數除以每頁筆數，就是頁數。
+gen:>｜和 List< 成對，代表型別寫完了。
+0｜List 的位置從 0 開始，數量是 0 則代表沒有資料。
+1｜使用者習慣第一頁叫第 1 頁，所以頁碼不從 0 開始。
+5｜課本設定的數字，想改每頁筆數就改這裡。
+6｜課本設定的範圍，只列附近頁碼，頁數很多時才不會排滿整個畫面。
+20｜設得和資料表相同，過長的名字會先在畫面被擋下。
+100｜設得和資料表相同，過長的內容會先在畫面被擋下。
+Name｜和資料表欄位同名，讀寫時一眼就能對上。
+Content｜和資料表欄位同名，讀寫時一眼就能對上。
+CreateTime｜用獨立欄位記錄，才能知道留言先後。
+Reply｜一則留言只回覆一次，所以放在同一張表，不用另外開一張。
+GuestbookService｜名稱取得像工作內容，看到就知道是找誰幫忙。
+Data｜只在這個方法裡使用，取短名稱就好。
+DataList｜結尾加 List，一看就知道裡面是很多筆，不是一筆。
+newData｜名稱加上 new，和資料庫裡原有的留言分開。
+UpdateData｜名稱加上 Update，和剛查出來的舊資料 Data 分開。
+ReplyData｜名稱加上 Reply，看得出是回覆用的資料。
+item｜慣用名稱，代表「其中一個」；想改成別的名稱也可以。
+conn｜connection 的縮寫，是常見的習慣寫法。
+cmd｜command 的縮寫，是常見的習慣寫法。
+dr｜data reader 的縮寫，是常見的習慣寫法。
+ConnectionStrings｜一個網站可能連好幾個資料庫，所以是一整組，不是一條。
+ToDateTime｜屬性型別是 DateTime，用 ToString 轉會放不進去。
+Value｜DBNull 是型別名稱，要加 .Value 才是可以拿來比的值。
+GetDataList｜Get 開頭代表「拿資料」，List 代表很多筆。
+GetDataById｜By Id 說明是用編號找，和拿全部的 GetDataList 分開。
+InsertGuestbooks｜名稱和 SQL 的 INSERT 對應，看名稱就知道做什麼。
+UpdateGuestbooks｜名稱和 SQL 的 UPDATE 對應，看名稱就知道做什麼。
+ReplyGuestbooks｜雖然底層也是 UPDATE，但和修改內容是不同功能，所以分成兩個方法。
+DeleteGuestbooks｜名稱和 SQL 的 DELETE 對應，看名稱就知道做什麼。
+SetMaxPaging｜Set 開頭，代表它會把算好的值寫進 Paging，不是回傳。
+GetAllDataList｜和 GetDataList 分開：前者負責真正查詢，後者負責判斷有沒有搜尋。
+Create｜Action 名稱就是網址，所以用動作命名：/Guestbooks/Create。
+Edit｜Action 名稱就是網址，所以用動作命名：/Guestbooks/Edit/3。
+Delete｜Action 名稱就是網址，所以用動作命名：/Guestbooks/Delete/3。
+Search｜和輸入框同名，MVC 才會自動把值放進來。
+FormMethod｜用它選 Get 或 Post，比自己打文字不容易拼錯。
+Paging｜包成一個物件傳遞，比分開傳三個數字清楚。
+paging｜參數習慣用小寫開頭，屬性才用大寫開頭。
+NowPage｜記住目前頁碼，才能把那一頁顯示成粗體。
+MaxPage｜知道最後一頁，才不會列出不存在的頁碼。
+Page｜和網址的 Page=2 同名，MVC 才會自動把值放進來。
+page｜小寫是迴圈的變數，大寫 Page 是網址參數，兩個不同。
+Row｜先數出總筆數，才能算頁數。
+Math｜C# 內建，不用自己寫進位的算法。
+ViewModels｜給頁面用的類別放這裡，和對應資料表的 Models 分開。
+Models｜和資料表對應的類別放這裡，專案比較好找。
+Scripts｜集中在頁面底部載入，畫面會先出來，不用等 JavaScript。
+Render｜會把整包檔案一次輸出，不用自己一個一個寫 script 標籤。
+sql:FROM｜沒有它，資料庫不知道要去哪張表找。
+sql:VALUES｜順序要和前面的欄位一致，否則名字會存進內容。
+sql:CREATE｜建立新的東西用 CREATE；修改已有的表用 ALTER。
+sql:TABLE｜CREATE 也能建立資料庫等其他東西，所以要說明是 TABLE。
+sql:int｜編號不會有小數，用 int 就夠了。
+sql:datetime｜用文字存時間無法正確排序，所以用專門的型態。
+sql:NOT｜讓資料庫守住最後一關，漏填就不讓它存進去。
+sql:PRIMARY｜只加編號不設主鍵，資料庫不會保證編號不重複。
+sql:order｜列號一定要有依據，不排序的話每次順序可能不同。
+sql:by｜後面換成 CreateTime，就會改用時間排序。
+sql:AS｜算出來的欄位本來沒有名字，取了別名外層才能使用。
+sql:sort｜名稱可以自己取，外層要用同樣的名字 m.sort。
+sql:*｜要用到全部欄位，用 * 最省事；只要幾欄時建議寫出欄位名。
+sql:AND｜BETWEEN 固定搭配 AND，寫成 BETWEEN 1 AND 5。
+html:table｜課本用表格讓名稱和內容對齊；也可以改用 div 搭配 CSS。
+html:tr｜表格一定要先有列，才能放格子。
+html:td｜標題格用 th，一般資料用 td。
+html:div｜沒有特別意思，純粹用來分區塊。
+html:h2｜網站大標題通常是 h1，頁面段落從 h2 開始。
+html:h3｜比 h2 小一層，用在 h2 底下的小區塊。
+html:input｜單行文字和按鈕用它；很長的文字可以用 textarea。
+html:value｜不寫的話，按鈕會顯示瀏覽器預設文字。
+html:id｜一個頁面裡不能重複；要套用到很多元素時改用 class。
+html:colspan｜資料只有一格時，跨欄才會和其他列一樣寬。
+html:connectionStrings｜名稱是固定的，拼錯程式就讀不到。
+html:add｜一個 add 就是一條連線，要連第二個資料庫就再加一個。
+html:connectionString｜位置、資料庫名稱、登入方式都寫在同一段，用分號隔開。
+html:=｜屬性和值中間固定用等號，值要用雙引號包起來。
+html:<｜HTML 用角括號，和 C# 的「小於」長得一樣，但意思不同。
+html:>｜每個標籤都要用它收尾。
+html:</｜多一個斜線，代表這個區塊到此結束。
+html:/>｜input 裡面不會放內容，所以直接收尾。
+`;
+WHY_SRC.trim().split('\n').forEach(l => { const [k, w] = l.split('｜'); if (DICT[k]) DICT[k].w = w; else console.log('WHY 沒有對應', k); });
+/* 把一行程式碼切成單字，每個單字帶著種類，方便上色與查字典 */
+function lex(line, lang) {
+  const out = []; let i = 0, prev = '', gen = 0, tag = false;
+  const push = (t, c, k) => { out.push({ t, c, k: k === undefined ? null : k }); if (t.trim()) prev = t; };
+  const KW = /^(public|private|readonly|static|class|void|return|new|get|set|int|string|bool|var|if|else|while|for|foreach|in|try|catch|finally|throw|this|null|using|true|false|section)$/;
+  const find = (t, m) => DICT[m + ':' + t] ? m + ':' + t : DICT[t] ? t : null;
+  const cs = (s) => {            // C# 片段
+    let j = 0;
+    while (j < s.length) {
+      const r = s.slice(j); let m;
+      if (m = r.match(/^\s+/)) push(m[0], 'ws');
+      else if (m = r.match(/^#(region|endregion).*/)) push(m[0], 'com', '#' + m[1]);
+      else if (m = r.match(/^\$@(?=")/)) push(m[0], 'op', '$@');
+      else if (r[0] === '"') { const e = strEnd(r); str(r.slice(0, e), prev === '$@'); j += e; continue; }
+      else if (m = r.match(/^[A-Za-z_]\w*/)) push(m[0], KW.test(m[0]) ? 'kw' : /^[A-Z]/.test(m[0]) ? 'ty' : 'id', find(m[0], 'cs'));
+      else if (m = r.match(/^\d+/)) push(m[0], 'num', find(m[0], 'cs'));
+      else if (r[0] === '<' && prev === 'List') { gen = 1; push('<', 'op', 'gen:<'); m = ['<']; }
+      else if (r[0] === '>' && gen) { gen = 0; push('>', 'op', 'gen:>'); m = ['>']; }
+      else if (m = r.match(/^(=>|==|!=|&&|\|\||<=|>=|\+\+)/)) push(m[0], 'op', m[0]);
+      else { m = [r[0]]; push(r[0], 'op', find(r[0], 'cs')); }
+      j += m[0].length;
+    }
+  };
+  const strEnd = (r) => {        // 找字串結尾，跳過 {} 內的引號
+    let d = 0; for (let k = 1; k < r.length; k++) { if (r[k] === '{') d++; else if (r[k] === '}') d--; else if (r[k] === '"' && d <= 0) return k + 1; } return r.length;
+  };
+  const isSql = s => /\b(SELECT|INSERT|UPDATE|DELETE|WHERE|VALUES|BETWEEN|LIKE|SET|FROM|OVER|AS)\b/.test(s);
+  const str = (s, interp) => { if (interp || isSql(s)) { push('"', 'str', '"'); sqlText(s.replace(/^"|"$/g, '')); if (s.length > 1 && s.endsWith('"')) push('"', 'str', '"'); } else push(s, 'str', 'STR'); };
+  const sqlText = (s) => {
+    let j = 0;
+    while (j < s.length) {
+      const r = s.slice(j); let m;
+      if (r[0] === '{') { let d = 0, k = 0; for (; k < r.length; k++) { if (r[k] === '{') d++; if (r[k] === '}' && --d === 0) break; }
+        push('{', 'op', 'INTERP'); cs(r.slice(1, k)); if (k < r.length) push('}', 'op', 'INTERP'); j += k + 1; continue; }
+      if (m = r.match(/^\s+/)) push(m[0], 'ws');
+      else if (m = r.match(/^[A-Za-z_]\w*/)) { const k = find(m[0], 'sql'); push(m[0], k && k.startsWith('sql:') ? 'sql' : 'str', k); }
+      else if (m = r.match(/^\d+/)) push(m[0], 'num', find(m[0], 'sql'));
+      else { m = [r[0]]; push(r[0], 'str', find(r[0], 'sql')); }
+      j += m[0].length;
+    }
+  };
+  const mark = (s) => {          // Razor / XML
+    let j = 0; tag = lang === 'xml' && /^\s+\w+=/.test(s);
+    while (j < s.length) {
+      const r = s.slice(j); let m;
+      if (m = r.match(/^\s+/)) push(m[0], 'ws');
+      else if (m = r.match(/^(<\/|<)(?=[A-Za-z])/)) { tag = true; push(m[0], 'tag', 'html:' + m[0]); }
+      else if (tag && (m = r.match(/^\/?>/))) { tag = false; push(m[0], 'tag', 'html:' + m[0]); }
+      else if (tag && (m = r.match(/^"[^"]*"?/))) push(m[0], 'str', 'STR');
+      else if (tag && (m = r.match(/^[A-Za-z]\w*/))) push(m[0], 'tag', find(m[0], 'html'));
+      else if (tag && r[0] === '=') { m = ['=']; push('=', 'op', 'html:='); }
+      else if (!tag && (m = r.match(/^[\u4e00-\u9fff，。！？「」]+/))) push(m[0], 'txt', 'TXT');
+      else { let e = r.search(/<\/?[A-Za-z]/); if (e < 1) e = r.length; if (/^[A-Za-z_@]/.test(r) && r.slice(0, e).includes('List<')) e = r.length; cs(r.slice(0, e)); m = [r.slice(0, e)]; }
+      j += m[0].length;
+    }
+  };
+  if (line[0] === '~') { // 接續上一行的 SQL 字串
+    const e = line.lastIndexOf('";');
+    sqlText(line.slice(1, e < 0 ? undefined : e));
+    if (e >= 0) { push('"', 'str', '"'); push(';', 'op', ';'); }
+  } else if (lang === 'sql') sqlText(line); else if (lang === 'cs') cs(line); else mark(line);
+  return out;
+}
+/* 關卡內容。文字中的 ‹ › 會變成程式碼樣式。
+   code 的 src：每行「程式碼 ¦ 這一行在做什麼」；行首 ~ 代表接續上一行的 SQL 字串。
+   quiz：o=選擇題（第一個選項是正解，顯示時會打亂）、a=打程式碼、k=簡答的關鍵概念 */
+const LEVELS = [
+{ id: 1, zone: 0, name: 'MVC 架構', glyph: 'MVC', sec: '基礎觀念', extra: 1,
+  goal: '看懂一個請求從瀏覽器進來，會經過誰、最後怎麼變成畫面。',
+  tb: [['角色', '負責什麼', '留言板裡的例子'],
+    ['Model', '資料長什麼樣子', '‹Guestbooks.cs› 一筆留言有哪些欄位'],
+    ['View', '畫面', '‹Index.cshtml› 把留言排成表格'],
+    ['Controller', '接請求、決定找誰做事', '‹GuestbooksController.cs› 收到網址後呼叫 Service']],
+  p: ['MVC 把網站拆成三種角色，各做各的事。改畫面只動 View，改欄位只動 Model，不會牽一髮動全身。', '這個留言板還多了 **Service**，專門和資料庫溝通，讓 Controller 保持簡單。'],
+  key: 'Controller 負責指揮，不負責畫畫面，也不負責寫 SQL。',
+  flow: { t: '打開留言板首頁', s: [['U', 'C', '瀏覽器打開 /Guestbooks，請求交給 Controller 的 Index。'], ['C', 'S', 'Controller 請 Service 拿留言清單。'], ['S', 'D', 'Service 對資料庫執行 SELECT。'], ['D', 'S', '資料庫把留言一筆一筆交回來。'], ['S', 'C', 'Service 把留言裝成 List，交給 Controller。'], ['C', 'V', 'Controller 用 return View(Data) 把資料交給 View。'], ['V', 'U', 'View 產生 HTML，使用者看到留言板。']] },
+  code: [{ f: '~/Controllers/GuestbooksController.cs', l: 'cs', src: String.raw`
+public ActionResult Index() ¦ 宣告首頁的 Action，打開 /Guestbooks 時會執行它。
+{ ¦ 方法開始。
+    GuestbooksViewModel Data = new GuestbooksViewModel(); ¦ 先準備一個空的「頁面資料盒」。
+    Data.DataList = GuestbookService.GetDataList(); ¦ 請 Service 去資料庫拿留言，放進盒子。
+    return View(Data); ¦ 把盒子交給 View 去畫畫面。
+} ¦ 方法結束。` }],
+  quiz: [
+    { q: '使用者打開 /Guestbooks，最先接到請求的是誰？', o: [['Controller', '對。網址先對應到 Controller 的某個 Action，再由它決定接下來找誰。'], ['View', 'View 是最後一站，要等 Controller 給資料才能畫畫面。'], ['Model', 'Model 只描述資料長相，不會接請求。'], ['資料庫', '瀏覽器不會直接碰資料庫，中間隔著 Controller 和 Service。']] },
+    { q: '想把留言板標題換成紅色，應該改哪裡？', o: [['View', '對。顏色、排版都屬於畫面，只要改 View。'], ['Controller', 'Controller 管流程，不管外觀。'], ['Model', 'Model 管資料欄位，和顏色無關。'], ['Service', 'Service 管資料庫存取，和顏色無關。']] },
+    { q: '為什麼不把 SQL 直接寫在 Controller？', o: [['分開寫，資料庫邏輯可以重複使用，也比較好改', '對。Service 集中管理 SQL，多個 Action 都能共用，出錯也知道去哪裡找。'], ['因為 Controller 裡寫 SQL 會編譯失敗', '其實可以執行，只是會越寫越亂，所以才要分開。'], ['因為寫在 Service 執行速度會快很多', '速度差不多，分開是為了好維護，不是為了快。']] },
+    { a: ['return View(Data);'], c: 'Data 已經裝好留言了。請打出「把 Data 交給 View」的那一行。', pre: 'Data.DataList = GuestbookService.GetDataList();', h: '用 return 開頭，方法名稱就叫 View，記得分號。' },
+    { s: '用自己的話說明 Model、View、Controller 各負責什麼。', k: [['資料', '欄位', '模型'], ['畫面', '顯示', '頁面', '介面', '呈現'], ['請求', '流程', '控制', '指揮', '協調', '接收', '轉交']], n: 3, m: 'Model 定義資料有哪些欄位，View 負責顯示畫面，Controller 接收請求並決定要呼叫誰、回傳哪個頁面。' }] },
+
+{ id: 2, zone: 0, name: 'Web 三層架構', glyph: '3 層', sec: '基礎觀念', extra: 1,
+  goal: '知道展示層、邏輯層、資料層怎麼分工，以及它和 MVC 的關係。',
+  tb: [['層', '做什麼', '留言板裡對應'],
+    ['展示層', '和使用者互動', 'View 與 Controller'],
+    ['邏輯層', '判斷規則', 'Service 的 ‹CheckUpdate›：回覆過就不能改'],
+    ['資料層', '存取資料', 'Service 裡的 SQL，以及 SQL Server']],
+  p: ['三層架構是「整個系統」的分層；MVC 主要是「展示層裡面」怎麼分工。兩個可以同時使用。', '課本把邏輯和資料存取都放進同一個 Service，專案小的時候這樣比較簡單；專案變大，常會再拆成 Service 和 Repository 兩個類別。', '**不要搞混：** Web 三層架構不是 Web 3.0。Web 3.0（Web3）指的是區塊鏈、去中心化的網路應用，和這個留言板無關。'],
+  key: '上層只能叫下一層做事，不能跳過；所以 View 不會直接連資料庫。',
+  flow: { t: '刪除一筆留言，走過三層', s: [['U', 'C', '展示層：按下「刪除留言」，Controller 收到留言編號。'], ['C', 'S', '進入邏輯層：Controller 把編號交給 Service。'], ['S', 'D', '進入資料層：Service 執行 DELETE。'], ['D', 'S', '資料庫回報刪好了。'], ['S', 'C', '控制權回到 Controller。'], ['C', 'U', '展示層：叫瀏覽器回到首頁，看到最新清單。']] },
+  code: [{ f: '展示層：Index.cshtml', l: 'cshtml', src: String.raw`
+@Html.ActionLink("刪除留言", "Delete", new { Id = item.Id }) ¦ 產生連結，按下去會帶著留言編號去 Delete。` },
+    { f: '展示層：GuestbooksController.cs', l: 'cs', src: String.raw`
+public ActionResult Delete(int Id) ¦ 接到要刪除的留言編號。
+{ ¦ 方法開始。
+    GuestbookService.DeleteGuestbooks(Id); ¦ 交給 Service 處理，Controller 自己不寫 SQL。
+    return RedirectToAction("Index"); ¦ 做完後回到首頁。
+} ¦ 方法結束。` },
+    { f: '邏輯與資料層：GuestbooksDBService.cs', l: 'cs', src: String.raw`
+public void DeleteGuestbooks(int Id) ¦ 收到編號，不需要回傳東西，所以是 void。
+{ ¦ 方法開始。
+    string sql = $@" DELETE FROM Guestbooks WHERE Id = {Id}; "; ¦ 組出刪除語法，只刪這個編號。
+    conn.Open(); ¦ 打開連線（完整版會用 try 包起來，第 12 關會看到）。
+    SqlCommand cmd = new SqlCommand(sql, conn); ¦ 把語法和連線綁在一起。
+    cmd.ExecuteNonQuery(); ¦ 真正送去資料庫執行。
+    conn.Close(); ¦ 用完就關閉連線。
+} ¦ 方法結束。` }],
+  quiz: [
+    { q: '「回覆過的留言不能修改」這條規則，屬於哪一層？', o: [['邏輯層', '對。這是規則判斷，和畫面、存取方式都無關。'], ['展示層', '展示層可以把按鈕藏起來，但真正的規則要放在邏輯層，才不會被繞過。'], ['資料層', '資料層只管存和取，不判斷規則。']] },
+    { q: 'MVC 和三層架構的關係，哪個說法正確？', o: [['三層架構切整個系統，MVC 主要切展示層', '對。兩者範圍不同，可以一起使用。'], ['兩個是同一件事，只是名稱不同', '名字看起來像，但切的範圍不一樣。'], ['用了 MVC 就不能再用三層架構', '可以同時使用，課本的 Service 就是在 MVC 之外多分出來的一層。']] },
+    { q: 'Web 3.0（Web3）指的是什麼？', o: [['以區塊鏈、去中心化為主的網路應用', '對。它和「三層」沒有關係，只是名稱裡剛好有 3。'], ['有三個層次的網站架構', '這是三層架構，不是 Web 3.0。'], ['ASP.NET 的第三個版本', 'ASP.NET 的版本和 Web 3.0 無關。']] },
+    { a: ['GuestbookService.DeleteGuestbooks(Id);'], c: 'Controller 不寫 SQL，要請 Service 刪除編號 Id 的留言。請打出這一行。', pre: 'public ActionResult Delete(int Id)\n{', h: 'Service 物件叫 GuestbookService，方法叫 DeleteGuestbooks。' },
+    { s: '為什麼 View 不應該直接連資料庫？', k: [['分工', '分層', '職責', '責任', '各司其職', '畫面', '顯示'], ['維護', '修改', '好改', '影響', '重複', '共用', '安全', '混亂', '亂']], n: 2, m: 'View 的職責只有顯示畫面；資料存取集中在 Service，之後要改資料庫或 SQL 只需要改一個地方，比較好維護，也比較安全。' }] },
+
+{ id: 3, zone: 0, name: '物件導向', glyph: 'class', sec: '基礎觀念', extra: 1,
+  goal: '用留言板的類別，看懂類別、物件、屬性、方法、建構式、多載、繼承。',
+  tb: [['名詞', '白話', '留言板的例子'],
+    ['類別 class', '設計圖', '‹Guestbooks›'],
+    ['物件 object', '照設計圖做出的實體', '‹new Guestbooks()›，就是一筆留言'],
+    ['封裝', '不該碰的不給碰', '‹private› 的連線、只能讀的 ‹ItemNum›'],
+    ['建構式', 'new 的當下自動執行', '‹ForPaging()› 把頁碼預設為 1'],
+    ['多載', '同名、參數不同', '兩個 ‹Create›、兩個 ‹ForPaging›'],
+    ['繼承', '直接擁有父類別的功能', '‹GuestbooksController : Controller›']],
+  p: ['留言板裡每一筆留言都是一個物件。資料庫有 10 筆，程式就會 new 10 次，做出 10 個 ‹Guestbooks› 物件放進 List。'],
+  key: '類別是設計圖，物件是照圖做出來的東西；沒有 new，就只有圖。',
+  code: [{ f: '類別與物件', l: 'cs', src: String.raw`
+public class Guestbooks ¦ 設計圖：一筆留言有哪些資料。
+{ ¦ 類別開始。
+    public int Id { get; set; } ¦ 屬性：編號，可讀可寫。
+    public string Name { get; set; } ¦ 屬性：名字。
+    public string Content { get; set; } ¦ 屬性：留言內容。
+} ¦ 類別結束。
+Guestbooks Data = new Guestbooks(); ¦ 照設計圖做出一筆真正的留言。
+Data.Name = "Kevin"; ¦ 用「.」取得它的名字，並放入值。` },
+    { f: '~/Services/ForPaging.cs（建構式、封裝、多載）', l: 'cs', src: String.raw`
+public class ForPaging ¦ 分頁用的類別。
+{ ¦ 類別開始。
+    public int NowPage { get; set; } ¦ 目前頁碼，可讀可寫。
+    public int ItemNum { get { return 5; } } ¦ 只有 get：外面只能讀，不能改，這就是封裝。
+    public ForPaging() ¦ 建構式：名稱和類別相同，沒有回傳型別。
+    { ¦ 建構式開始。
+        this.NowPage = 1; ¦ 沒指定頁碼時，預設第 1 頁。
+    } ¦ 建構式結束。
+    public ForPaging(int Page) ¦ 第二個建構式：同名但多了參數，這就是多載。
+    { ¦ 建構式開始。
+        this.NowPage = Page; ¦ 有指定頁碼，就用指定的。
+    } ¦ 建構式結束。
+} ¦ 類別結束。` },
+    { f: '繼承', l: 'cs', src: String.raw`
+public class GuestbooksController : Controller ¦ 冒號代表繼承 MVC 內建的 Controller。
+{ ¦ 類別開始。
+    private readonly GuestbooksDBService GuestbookService = new GuestbooksDBService(); ¦ 把 Service 物件藏在類別裡，外面碰不到。
+} ¦ 類別結束。` }],
+  quiz: [
+    { q: '‹Guestbooks› 和 ‹new Guestbooks()› 差在哪裡？', o: [['前者是類別（設計圖），後者做出一個物件', '對。類別只有一個，物件可以做很多個。'], ['沒有差別，只是寫法不同', '只寫類別名稱不會產生任何資料，要 new 才有物件。'], ['前者是物件，後者是類別', '剛好相反，new 之後得到的才是物件。']] },
+    { q: '‹ItemNum› 只寫 get 沒寫 set，效果是什麼？', o: [['外面只能讀，不能改', '對。每頁 5 筆是規則，不希望別的地方偷改。'], ['外面只能改，不能讀', '只能改不能讀，是只寫 set 才會這樣。'], ['外面完全看不到它', '它是 public，看得到，只是不能改。']] },
+    { q: '下面哪一組是「多載」？', o: [['ForPaging() 和 ForPaging(int Page)', '對。名稱相同、參數不同，程式會依你給的參數選擇。'], ['GetDataList() 和 GetDataById(int Id)', '名稱不同，就是兩個不同的方法。'], ['GuestbooksController 和 Controller', '這是繼承關係，不是多載。']] },
+    { a: ['Guestbooks Data = new Guestbooks();', 'var Data = new Guestbooks();'], c: '請做出一個 Guestbooks 物件，變數名稱叫 Data。', h: '型別 變數 = new 型別();' },
+    { s: '為什麼 Service 裡的 conn 要宣告成 private？', k: [['外面', '外部', '其他類別', '別人', '別的'], ['不能', '不需要', '避免', '防止', '保護', '封裝', '不可以', '隱藏', '不給']], n: 2, m: 'conn 只有 Service 自己要用，設成 private 可以避免其他類別亂用或改掉連線，這就是封裝。' }] },
+
+{ id: 4, zone: 1, name: '資料表設計', glyph: 'TABLE', sec: '8-2', 
+  goal: '設計出儲存留言的 Guestbooks 資料表。',
+  tb: [['欄位', '型態', '可空', '用途'],
+    ['Id', 'int', '否', '編號，主鍵，自動增加'], ['Name', 'nvarchar(20)', '否', '名字'], ['Content', 'nvarchar(100)', '否', '留言內容'], ['CreateTime', 'datetime', '否', '新增時間'], ['Reply', 'nvarchar(100)', '是', '回覆內容'], ['ReplyTime', 'datetime', '是', '回覆時間']],
+  p: ['留言一定有名字、內容和時間，所以不可空；回覆不一定有，所以 Reply 和 ReplyTime 可以空。'],
+  key: '一開始不一定有值的欄位，才允許 Null。',
+  todo: ['打開 SQL Server Management Studio，連上資料庫。', '建立資料庫，名稱用 ‹ASP.NET MVC›（要和連線字串一致）。', '新增資料表，照上表填欄位。', '在 Id 按右鍵設為主索引鍵，並把「識別規格」改成「是」。', '存檔，表名稱打 ‹Guestbooks›。'],
+  code: [{ f: '用 SQL 建表', l: 'sql', x: '課本是用滑鼠在 SSMS 建表；這段 SQL 是課本沒寫的補充，結果相同。', src: String.raw`
+CREATE TABLE Guestbooks ( ¦ 建立一張叫 Guestbooks 的表。
+    Id int IDENTITY(1,1) PRIMARY KEY, ¦ 編號從 1 開始，每次加 1，並當作主鍵。
+    Name nvarchar(20) NOT NULL, ¦ 名字最多 20 個字，必填。
+    Content nvarchar(100) NOT NULL, ¦ 內容最多 100 個字，必填。
+    CreateTime datetime NOT NULL, ¦ 新增時間，必填。
+    Reply nvarchar(100) NULL, ¦ 回覆，可以是空的。
+    ReplyTime datetime NULL ¦ 回覆時間，可以是空的。
+); ¦ 建表結束。` }],
+  quiz: [
+    { q: '為什麼 ReplyTime 要允許 Null？', o: [['剛留言時還沒有人回覆，沒有時間可以填', '對。沒回覆就是沒有值，Null 正好表示這件事。'], ['因為 datetime 型態一定要允許 Null', '不用，CreateTime 也是 datetime，就設成不可空。'], ['允許 Null 查詢速度會比較快', '和速度無關，是資料本來就可能不存在。']] },
+    { q: 'Id 的識別規格設成「是」，代表什麼？', o: [['資料庫自動編號，新增時不用自己給', '對。所以新增留言的 SQL 裡不會出現 Id。'], ['每次新增都要自己輸入編號', '剛好相反，設成「是」就不用自己輸入。'], ['Id 可以重複', '主鍵不能重複，重複就無法準確找到一筆。']] },
+    { q: '名字欄位為什麼用 nvarchar，不用 varchar？', o: [['nvarchar 用 Unicode 儲存，中文不容易變問號', '對。中文、日文都能正常存。'], ['nvarchar 只能存英文，比較省空間', '剛好相反，nvarchar 能存各國文字。'], ['varchar 不能設定長度', 'varchar 也能設定長度，差別在支援的文字。']] },
+    { a: ['Name nvarchar(20) NOT NULL,', 'Name nvarchar(20) NOT NULL'], ci: 1, c: '請寫出 Name 欄位的定義：nvarchar、最多 20 個字、不可空。', pre: 'CREATE TABLE Guestbooks (', h: '順序是：欄位名稱、型態(長度)、NOT NULL。' },
+    { s: '為什麼要用 Id 當主鍵，而不用 Name？', k: [['重複', '相同', '同名', '一樣'], ['唯一', '找到', '辨識', '識別', '分辨', '區分', '準確', '哪一筆']], n: 2, m: '名字可能重複，不能確定是哪一筆；Id 由資料庫自動編號、每筆唯一，修改和刪除才能準確找到那筆留言。' }] },
+
+{ id: 5, zone: 1, name: '連結資料庫與 Model', glyph: 'conn', sec: '8-3',
+  goal: '讓專案知道資料庫在哪裡，並建立和資料表對應的 Model。',
+  p: ['課本的開發順序是：**資料庫 → Model → ViewModel → Service → Controller → View**。先有資料，再往畫面走。', '連線字串放在 ‹Web.config›，因為換電腦、換伺服器時只要改設定，不用重新編譯程式。', 'Model 的屬性要和資料表欄位一一對應。'],
+  key: '資料庫欄位可空，C# 型別也要可空：datetime 可空，就寫 ‹DateTime?›。',
+  todo: ['打開專案根目錄的 ‹Web.config›，加入連線字串。', '‹Models› 資料夾按右鍵，加入，新增項目。', '選「程式碼」裡的「類別」，名稱打 ‹Guestbooks.cs›，按新增。', '照資料表寫入六個屬性。', '存檔並關閉 Web.config；課本提醒，它開著時可能無法新增 Controller。'],
+  code: [{ f: '~/Web.config', l: 'xml', x: '如果你用的是 LocalDB，Server 要改成 (localdb)\\MSSQLLocalDB。這是課本沒寫的補充。', src: String.raw`
+<connectionStrings> ¦ 連線字串都放在這個區塊。
+  <add name="ASP.NET MVC" ¦ 幫這條連線取名字，C# 會用這個名字來找。
+       connectionString="Integrated Security=true;Server=localhost;Initial Catalog=ASP.NET MVC;" ¦ 用 Windows 身分登入、伺服器在本機、資料庫叫 ASP.NET MVC（節錄主要設定）。
+       providerName="System.Data.SqlClient" /> ¦ 使用 SQL Server 的驅動程式。
+</connectionStrings> ¦ 區塊結束。` },
+    { f: '~/Models/Guestbooks.cs', l: 'cs', src: String.raw`
+public class Guestbooks ¦ 類別名稱和資料表相同。
+{ ¦ 類別開始。
+    public int Id { get; set; } ¦ 編號。
+    public string Name { get; set; } ¦ 名字。
+    public string Content { get; set; } ¦ 留言內容。
+    public DateTime CreateTime { get; set; } ¦ 新增時間，一定有值。
+    public string Reply { get; set; } ¦ 回覆內容；string 本來就能是 null，不用加問號。
+    public DateTime? ReplyTime { get; set; } ¦ 回覆時間；加問號，還沒回覆時可以是 null。
+} ¦ 類別結束。` }],
+  quiz: [
+    { q: '‹DateTime?› 的問號代表什麼？', o: [['這個日期可以是 null', '對。資料表的 ReplyTime 可空，C# 也要能接受 null。'], ['還不確定要用什麼型別', '型別很確定是 DateTime，問號只是多允許 null。'], ['這個屬性可寫可不寫', '屬性一定存在，只是值可以沒有。']] },
+    { q: '課本建議的開發順序是？', o: [['Model → ViewModel → Service → Controller → View', '對。先把資料準備好，最後才做畫面。'], ['View → Controller → Service → ViewModel → Model', '這樣做畫面時還沒有資料型別可以用。'], ['Controller → Model → View → Service → ViewModel', 'Controller 會用到 Service 和 ViewModel，要先有它們。']] },
+    { q: '連線字串為什麼放 Web.config，不寫在程式裡？', o: [['換資料庫時改設定就好，不用重新編譯', '對。而且全專案共用同一份設定。'], ['寫在程式裡會編譯失敗', '可以編譯，只是每次換環境都要改程式。'], ['放在 Web.config 才能使用 SQL', '寫在哪裡都能連線，差別在好不好維護。']] },
+    { a: ['public DateTime? ReplyTime { get; set; }'], c: '請寫出「回覆時間」屬性：公開、可以是 null 的日期、名稱 ReplyTime、可讀可寫。', pre: 'public string Reply { get; set; }', h: '別忘了 DateTime 後面的符號，還有 { get; set; }。' },
+    { s: '為什麼 string 的 Reply 不用加問號，DateTime 的 ReplyTime 卻要加？', k: [['string', '字串', '文字', '參考型別', '參考類型', 'reference'], ['本來', '可以是null', '可以null', '可為null', '能null', '允許null', '能是null'], ['datetime', '日期', '實值', '值型別', 'value', 'struct']], n: 3, m: 'string 是參考型別，本來就可以是 null；DateTime 是實值型別，不能是 null，所以要加問號變成可為 null 的 DateTime?。' }] },
+
+{ id: 6, zone: 2, name: '查：Service 讀資料', glyph: 'SELECT', sec: '8-4', 
+  goal: '寫出 GetDataList，把資料庫的留言變成 C# 的 List。',
+  p: ['讀資料庫固定是這幾步：**組 SQL → 開連線 → 執行 → 一筆一筆讀 → 關連線**。學會這一段，後面每一關都是同樣的骨架。'],
+  tb: [['情況', '用哪個方法'], ['要拿資料回來（SELECT）', '‹ExecuteReader›'], ['只要執行（INSERT、UPDATE、DELETE）', '‹ExecuteNonQuery›']],
+  key: '‹conn.Close()› 放在 finally，成功或失敗都會關閉連線。',
+  todo: ['‹ViewModels› 資料夾新增類別 ‹GuestbooksViewModel.cs›。', '‹Services› 資料夾新增類別 ‹GuestbooksDBService.cs›。', '在 Service 先寫連線，再寫 GetDataList。', '出現紅色波浪線時，按 Ctrl + . 讓 Visual Studio 自動加入 using。'],
+  flow: { t: 'Service 讀取留言', s: [['C', 'S', 'Controller 呼叫 GetDataList()。'], ['S', 'D', '開啟連線，送出 SELECT * FROM Guestbooks。'], ['D', 'S', 'dr.Read() 一次讀一筆，每筆變成一個 Guestbooks 物件。'], ['S', 'C', '讀完關閉連線，回傳整個 List。']] },
+  code: [{ f: '~/ViewModels/GuestbooksViewModel.cs', l: 'cs', src: String.raw`
+public class GuestbooksViewModel ¦ 給留言板頁面用的資料盒。
+{ ¦ 類別開始。
+    public List<Guestbooks> DataList { get; set; } ¦ 裝很多筆留言；之後還會加上搜尋與分頁。
+} ¦ 類別結束。` },
+    { f: '~/Services/GuestbooksDBService.cs（連線）', l: 'cs', src: String.raw`
+public class GuestbooksDBService ¦ 所有留言的資料庫工作都放在這裡。
+{ ¦ 類別開始。
+    private readonly static string cnstr = ConfigurationManager.ConnectionStrings["ASP.NET MVC"].ConnectionString; ¦ 從 Web.config 找出名字是 ASP.NET MVC 的連線字串。
+    private readonly SqlConnection conn = new SqlConnection(cnstr); ¦ 用連線字串做出連線物件，這時還沒真正打開。
+} ¦ 類別結束。` },
+    { f: '~/Services/GuestbooksDBService.cs（GetDataList）', l: 'cs', src: String.raw`
+public List<Guestbooks> GetDataList() ¦ 回傳一整串留言。
+{ ¦ 方法開始。
+    List<Guestbooks> DataList = new List<Guestbooks>(); ¦ 準備一個空清單，等一下把留言放進來。
+    string sql = @" SELECT * FROM Guestbooks; "; ¦ 查詢語法：拿出所有留言的所有欄位。
+    try ¦ 以下可能出錯，先試試看。
+    { ¦ try 開始。
+        conn.Open(); ¦ 打開連線。
+        SqlCommand cmd = new SqlCommand(sql, conn); ¦ 把 SQL 和連線綁成一個指令。
+        SqlDataReader dr = cmd.ExecuteReader(); ¦ 執行查詢，拿到讀取器。
+        while (dr.Read()) ¦ 還有下一筆就繼續，沒有了就停。
+        { ¦ 迴圈開始。
+            Guestbooks Data = new Guestbooks(); ¦ 每一筆都做一個新的物件。
+            Data.Id = Convert.ToInt32(dr["Id"]); ¦ 讀 Id 欄位，轉成整數。
+            Data.Name = dr["Name"].ToString(); ¦ 讀名字，轉成文字。
+            Data.Content = dr["Content"].ToString(); ¦ 讀內容，轉成文字。
+            Data.CreateTime = Convert.ToDateTime(dr["CreateTime"]); ¦ 讀時間，轉成日期。
+            if (!dr["ReplyTime"].Equals(DBNull.Value)) ¦ 如果回覆時間不是空的，代表回覆過了。
+            { ¦ if 開始。
+                Data.Reply = dr["Reply"].ToString(); ¦ 讀回覆內容。
+                Data.ReplyTime = Convert.ToDateTime(dr["ReplyTime"]); ¦ 讀回覆時間；是空的時候硬轉會出錯，所以要先判斷。
+            } ¦ if 結束。
+            DataList.Add(Data); ¦ 把這筆留言放進清單。
+        } ¦ 迴圈結束。
+    } ¦ try 結束。
+    catch (Exception e) ¦ 接住錯誤。
+    { ¦ catch 開始。
+        throw new Exception(e.Message.ToString()); ¦ 把錯誤訊息往外丟，讓開發者看得到。
+    } ¦ catch 結束。
+    finally ¦ 不管有沒有出錯，都要做。
+    { ¦ finally 開始。
+        conn.Close(); ¦ 關閉連線。
+    } ¦ finally 結束。
+    return DataList; ¦ 把整串留言交回去。
+} ¦ 方法結束。` }],
+  quiz: [
+    { q: '‹while (dr.Read())› 什麼時候會停？', o: [['讀不到下一筆，Read() 回傳 false 時', '對。Read 會往下移一筆，並告訴你有沒有資料。'], ['固定讀完 10 筆就停', '沒有固定筆數，資料庫有幾筆就讀幾筆。'], ['遇到回覆是空的那一筆就停', '回覆是空的只會跳過 if 那段，迴圈會繼續。']] },
+    { q: '為什麼 conn.Close() 要放在 finally？', o: [['就算 try 中途出錯，連線也一定會關', '對。放在 try 最後一行，出錯時就跳過了。'], ['放在別的地方會編譯失敗', '可以編譯，只是出錯時連線不會關。'], ['finally 會比 try 更早執行', 'finally 是最後才執行。']] },
+    { q: '讀 ReplyTime 前，為什麼要先和 DBNull.Value 比較？', o: [['資料庫的 NULL 不能直接轉成 DateTime，會出錯', '對。先確定有值，再轉型。'], ['為了讓查詢速度變快', '和速度無關，是為了避免轉型錯誤。'], ['因為 DBNull.Value 就是今天的日期', 'DBNull.Value 代表資料庫的「沒有值」。']] },
+    { a: ['SqlDataReader dr = cmd.ExecuteReader();', 'var dr = cmd.ExecuteReader();'], c: 'cmd 已經準備好了。請執行查詢，並用名稱 dr 的 SqlDataReader 接住結果。', pre: 'SqlCommand cmd = new SqlCommand(sql, conn);', h: '型別 SqlDataReader，方法 ExecuteReader()。' },
+    { a: ['DataList.Add(Data);'], c: '請把這筆 Data 放進清單 DataList。', pre: 'Data.Name = dr["Name"].ToString();', h: 'List 加入資料的方法是 Add。' },
+    { s: '說明從資料庫讀出留言的步驟。', k: [['sql', 'select', '語法', '查詢'], ['開', 'open', '連線'], ['執行', 'execute', 'command'], ['讀', 'read', 'while', '迴圈'], ['關', 'close', 'finally']], n: 4, m: '組出 SELECT 語法 → 開啟連線 → 用 SqlCommand 執行 → 用 while 搭配 dr.Read() 一筆一筆讀進 List → 在 finally 關閉連線。' }] },
+
+{ id: 7, zone: 2, name: '查：顯示在畫面上', glyph: 'foreach', sec: '8-4', feat: 'list',
+  goal: '用 Controller 把留言交給 View，再用迴圈排成表格。',
+  p: ['Controller 只有三件事：準備 ViewModel、向 Service 拿資料、交給 View。', 'View 先判斷有沒有留言：有就用 ‹foreach› 一筆一筆顯示，沒有就顯示「資料庫內查無資料」。'],
+  key: '第一行 ‹@model› 的型別，要和 ‹return View(Data)› 的 Data 相同。',
+  todo: ['‹Controllers› 按右鍵，加入，控制器，名稱 ‹GuestbooksController›。', '寫好 Index 後，在 Index 上按右鍵，加入檢視。', '選擇強型別檢視，模型類別選 ‹GuestbooksViewModel›。', '修改 ‹Index.cshtml›，按 F5 執行，網址加上 ‹/Guestbooks›。'],
+  flow: { t: '瀏覽留言板（課本圖 8-7）', s: [['U', 'C', '1. 使用者打開留言板，進入 Index Action。'], ['C', 'S', '2. 呼叫 Service 的 GetDataList。'], ['S', 'D', '3. 查詢資料庫。'], ['D', 'S', '4. 回傳留言資料。'], ['S', 'C', '5. 把 List 交回 Controller。'], ['C', 'V', '6. 把 ViewModel 傳給 Index.cshtml。'], ['V', 'U', '7. 使用者看到留言列表。']] },
+  code: [{ f: '~/Controllers/GuestbooksController.cs', l: 'cs', src: String.raw`
+public class GuestbooksController : Controller ¦ 繼承 Controller，才有 View() 可以用。
+{ ¦ 類別開始。
+    private readonly GuestbooksDBService GuestbookService = new GuestbooksDBService(); ¦ 準備好 Service，下面每個 Action 都能用。
+    public ActionResult Index() ¦ 首頁 Action。
+    { ¦ 方法開始。
+        GuestbooksViewModel Data = new GuestbooksViewModel(); ¦ 做一個空的頁面資料盒。
+        Data.DataList = GuestbookService.GetDataList(); ¦ 向 Service 拿留言放進去。
+        return View(Data); ¦ 交給 Index.cshtml。
+    } ¦ 方法結束。
+} ¦ 類別結束。` },
+    { f: '~/Views/Guestbooks/Index.cshtml', l: 'cshtml', x: '課本會列出五個欄位，寫法都一樣；這裡只留名字與內容，方便閱讀。', src: String.raw`
+@model WebApplication1.ViewModels.GuestbooksViewModel ¦ 宣告這個頁面會收到什麼型別的資料。
+<h2>留言板</h2> ¦ 頁面標題。
+<table> ¦ 用表格排版。
+    @if (!Model.DataList.Count.Equals(0)) ¦ 如果留言數量不是 0。
+    { ¦ 有留言時。
+        foreach (var item in Model.DataList) ¦ 一筆一筆拿出來；已經在 C# 區塊裡，所以不用再加 @。
+        { ¦ 迴圈開始。
+            <tr> ¦ 一列。
+                <td>@Html.DisplayNameFor(model => model.DataList[0].Name)</td> ¦ 左格：欄位名稱。
+                <td>@item.Name</td> ¦ 右格：這筆留言的名字。
+            </tr> ¦ 列結束。
+            <tr> ¦ 下一列。
+                <td>@Html.DisplayNameFor(model => model.DataList[0].Content)</td> ¦ 左格：欄位名稱。
+                <td>@item.Content</td> ¦ 右格：留言內容。
+            </tr> ¦ 列結束。
+        } ¦ 迴圈結束。
+    } ¦ 有留言的情況結束。
+    else ¦ 一筆都沒有時。
+    { ¦ else 開始。
+        <tr><td colspan="4">資料庫內查無資料</td></tr> ¦ 顯示提示文字，不要讓畫面空白。
+    } ¦ else 結束。
+</table> ¦ 表格結束。` }],
+  quiz: [
+    { q: '‹@item.Name› 前面的 @ 有什麼用？', o: [['告訴 Razor 這裡是 C#，把值印出來', '對。沒有 @，畫面會直接出現 item.Name 這幾個字。'], ['代表電子郵件地址', '在 .cshtml 裡，@ 是切換到 C# 的符號。'], ['代表這個欄位必填', '必填是 Model 裡的 [Required]。']] },
+    { q: '頁面第一行 @model 的型別要寫什麼？', o: [['和 return View(Data) 的 Data 相同的型別', '對。型別不同，執行時會出現模型型別錯誤。'], ['一律寫 Controller 的名稱', '@model 是資料的型別，不是 Controller。'], ['資料庫的名稱', 'View 不認識資料庫，只認識 Controller 給的資料。']] },
+    { q: '資料庫沒有留言時，畫面會怎樣？', o: [['走 else，顯示「資料庫內查無資料」', '對。Count 是 0，if 不成立。'], ['程式出錯停止', 'GetDataList 會回傳空清單，不是 null，所以不會出錯。'], ['foreach 會跑一次，顯示空白留言', '沒有資料，foreach 一次也不會跑。']] },
+    { a: ['foreach (var item in Model.DataList)', 'foreach (Guestbooks item in Model.DataList)', '@foreach (var item in Model.DataList)'], c: '請寫出迴圈：把 Model.DataList 的留言一筆一筆拿出來，每筆叫 item。', h: 'foreach (var 變數 in 集合)，這行不用分號。' },
+    { s: '為什麼要用 ViewModel，而不是直接把 List 傳給 View？', k: [['搜尋', '分頁', '頁碼', '其他資料', '多種', '更多', '不只', '不同', '多個'], ['一起', '裝', '包', '整合', '集中', '同時', '組合', '放在']], n: 2, m: '一個頁面需要的資料不只留言，之後還會有搜尋字和分頁資訊；ViewModel 可以把這些資料裝在一起，一次傳給 View。' }] },
+{ id: 8, zone: 2, name: '增：新增留言', glyph: 'INSERT', sec: '8-5', feat: 'create',
+  goal: '做出新增表單，把使用者輸入的留言存進資料庫。',
+  p: ['新增需要兩個同名的 ‹Create›：第一個（GET）給使用者看空白表單，第二個（POST）接收填好的資料。', '存完之後用 ‹RedirectToAction› 回首頁，使用者按重新整理才不會重複送出。'],
+  tb: [['Action', '什麼時候執行', '回傳'], ['‹Create()›', '載入表單時', '‹PartialView()›，塞進首頁的一小塊'], ['‹Create(Data)› 加上 [HttpPost]', '按下「新增留言」時', '‹RedirectToAction("Index")›']],
+  key: '開表單用 GET，送資料用 POST。',
+  ex: '課本把使用者輸入直接接進 SQL，只要輸入單引號就會讓 SQL 壞掉，甚至被惡意攻擊（SQL Injection）；若資料庫的定序不是中文，中文也可能變成問號。正式專案請改用參數：SQL 寫 ‹VALUES (@Name, @Content, @Time)›，再用 ‹cmd.Parameters.AddWithValue("@Name", newData.Name)› 給值。',
+  todo: ['在 Service 加上 InsertGuestbooks。', '在 Controller 加上兩個 Create。', '在 Create 上按右鍵，新增檢視，模型選 ‹Guestbooks›，並勾選「建立成部分檢視」。', '在 ‹Index.cshtml› 用 ‹@Html.Action("Create")› 把表單放進首頁。'],
+  flow: { t: '新增留言（課本圖 8-19）', s: [['U', 'C', '1-1 打開頁面，進入 GET 的 Create。'], ['C', 'V', '1-2 用 PartialView 顯示空白表單。'], ['V', 'U', '1-3 使用者看到表單並填寫。'], ['U', 'C', '2-1 按下新增，資料送到 POST 的 Create。'], ['C', 'S', '2-2 呼叫 InsertGuestbooks。'], ['S', 'D', '2-3 執行 INSERT。'], ['D', 'S', '2-4 資料庫完成新增。'], ['S', 'C', '2-5 回到 Controller。'], ['C', 'U', '2-6 重新導向首頁，看到新的留言。']] },
+  code: [{ f: '~/Services/GuestbooksDBService.cs', l: 'cs', src: String.raw`
+public void InsertGuestbooks(Guestbooks newData) ¦ 收到一筆新留言；只要存，不用回傳。
+{ ¦ 方法開始。
+    string sql = $@" INSERT INTO Guestbooks(Name,Content,CreateTime) ¦ 指定要寫入的三個欄位；Id 會自動編號，所以不寫。
+~        VALUES ( '{newData.Name}', '{newData.Content}', ¦ 依序放名字與內容，文字要用單引號包起來。
+~        '{DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")}' ); "; ¦ 新增時間用伺服器現在的時間。
+    try ¦ 骨架和上一關相同。
+    { ¦ try 開始。
+        conn.Open(); ¦ 打開連線。
+        SqlCommand cmd = new SqlCommand(sql, conn); ¦ 準備指令。
+        cmd.ExecuteNonQuery(); ¦ 執行新增；沒有資料要讀，所以不是 ExecuteReader。
+    } ¦ try 結束。
+    catch (Exception e) ¦ 接住錯誤。
+    { ¦ catch 開始。
+        throw new Exception(e.Message.ToString()); ¦ 把錯誤往外丟。
+    } ¦ catch 結束。
+    finally ¦ 一定會執行。
+    { ¦ finally 開始。
+        conn.Close(); ¦ 關閉連線。
+    } ¦ finally 結束。
+} ¦ 方法結束。` },
+    { f: '~/Controllers/GuestbooksController.cs', l: 'cs', src: String.raw`
+public ActionResult Create() ¦ GET：顯示空白表單。
+{ ¦ 方法開始。
+    return PartialView(); ¦ 只回傳一小塊，準備塞進首頁。
+} ¦ 方法結束。
+[HttpPost] ¦ 下面這個 Create 只接 POST。
+public ActionResult Create([Bind(Include = "Name,Content")] Guestbooks Data) ¦ 表單資料自動變成 Guestbooks 物件，而且只收名字和內容。
+{ ¦ 方法開始。
+    GuestbookService.InsertGuestbooks(Data); ¦ 交給 Service 存進資料庫。
+    return RedirectToAction("Index"); ¦ 回到首頁。
+} ¦ 方法結束。` },
+    { f: '~/Views/Guestbooks/Create.cshtml', l: 'cshtml', src: String.raw`
+@model WebApplication1.Models.Guestbooks ¦ 這個表單填的是一筆留言。
+@using (Html.BeginForm("Create", "Guestbooks")) ¦ 建立表單，送到 Guestbooks 的 Create，預設用 POST。
+{ ¦ 表單開始。
+    <h3>新增留言</h3> ¦ 小標題。
+    @Html.LabelFor(model => model.Name) ¦ 名字的欄位名稱。
+    @Html.TextBoxFor(model => model.Name) ¦ 名字的輸入框。
+    @Html.LabelFor(model => model.Content) ¦ 內容的欄位名稱。
+    @Html.TextBoxFor(model => model.Content) ¦ 內容的輸入框。
+    <input type="submit" value="新增留言" /> ¦ 送出按鈕。
+} ¦ 表單結束。` },
+    { f: '~/Views/Guestbooks/Index.cshtml（加上表單）', l: 'cshtml', src: String.raw`
+<div id="CreateData"> ¦ 放表單的區塊。
+    @Html.Action("Create") ¦ 執行 GET 的 Create，把它的結果直接放在這裡。
+</div> ¦ 區塊結束。` }],
+  quiz: [
+    { q: '兩個 Create 名稱相同，MVC 怎麼知道要用哪一個？', o: [['看請求方式：有 [HttpPost] 的只接 POST', '對。開頁面是 GET，送表單是 POST。'], ['一律使用寫在比較上面的那個', '順序沒有影響，是看請求方式。'], ['兩個都會執行一次', '一個請求只會對應到一個 Action。']] },
+    { q: 'INSERT 的欄位裡為什麼沒有 Id？', o: [['Id 設定了自動增加，資料庫會自己給', '對。第 4 關把識別規格設成「是」。'], ['課本漏寫了，應該補上', '不是漏寫；硬寫 Id 反而會出錯。'], ['因為 Id 可以是 null', 'Id 是主鍵，不能是 null。']] },
+    { q: '‹Bind(Include = "Name,Content")› 的目的是？', o: [['只接收這兩個欄位，避免被多塞其他值', '對。例如有人偷塞 ReplyTime，也會被忽略。'], ['讓這兩個欄位變成必填', '必填是下一關的 [Required]。'], ['把兩個欄位合併成一個', '它們還是兩個欄位，只是限定可以接收誰。']] },
+    { a: ['cmd.ExecuteNonQuery();'], c: '執行 INSERT，不需要讀回資料。請打出這一行。', pre: 'SqlCommand cmd = new SqlCommand(sql, conn);', h: '不是 Reader，是 NonQuery。' },
+    { a: ['return RedirectToAction("Index");'], c: '新增完成後，要讓瀏覽器回到 Index。請打出這一行。', pre: 'GuestbookService.InsertGuestbooks(Data);', h: 'RedirectToAction，Index 要用雙引號包起來。' },
+    { s: '為什麼 GET 的 Create 用 PartialView()，而不是 View()？', k: [['一部分', '部分', '一小塊', '嵌入', '塞', '放進', '放在', '區塊'], ['版面', 'layout', '首頁', 'index', '選單', '重複', '主版', '完整頁面', '整頁']], n: 2, m: '新增表單是嵌在首頁 Index 裡的一小塊；用 View() 會套用整個版面，選單和頁尾會重複出現，所以用 PartialView()。' }] },
+
+{ id: 9, zone: 2, name: '資料驗證', glyph: '[Req]', sec: '8-6', feat: 'valid',
+  goal: '擋下空白或太長的留言，並告訴使用者哪裡錯。',
+  p: ['規則寫在 Model 上，所有用到這個 Model 的表單都會遵守，不必每頁重寫。', '要讓驗證完整運作，三個地方都要有：Model 的規則、View 的錯誤訊息位置、Index 載入驗證用的 JavaScript。'],
+  tb: [['標籤', '作用'], ['‹[DisplayName]›', '畫面顯示的欄位名稱'], ['‹[Required]›', '不可空白'], ['‹[StringLength(20)]›', '最多 20 個字']],
+  key: 'StringLength 的數字，要和資料表 nvarchar 的長度一樣。',
+  ex: '課本這裡靠瀏覽器的 JavaScript 驗證，如果使用者關掉 JavaScript 就擋不住。建議在 POST 的 Create 裡再加一次檢查：‹if (ModelState.IsValid)› 成立才新增。',
+  todo: ['在 ‹Guestbooks.cs› 每個屬性上方加驗證標籤。', '在 ‹Create.cshtml› 每個輸入框後面加 ValidationMessageFor。', '在 ‹Index.cshtml› 最下面載入 ‹~/bundles/jqueryval›。', '執行後直接按新增，確認出現「請輸入名字」。'],
+  code: [{ f: '~/Models/Guestbooks.cs', l: 'cs', src: String.raw`
+[DisplayName("名字：")] ¦ 畫面上顯示「名字：」，不是英文 Name。
+[Required(ErrorMessage = "請輸入名字")] ¦ 必填，沒填就顯示這段文字。
+[StringLength(20, ErrorMessage = "名字不可超過20字元")] ¦ 最多 20 個字，和資料表一致。
+public string Name { get; set; } ¦ 上面三個標籤，管的都是這個屬性。
+[DisplayName("留言內容：")] ¦ 顯示名稱。
+[Required(ErrorMessage = "請輸入留言內容")] ¦ 必填。
+[StringLength(100, ErrorMessage = "留言內容不可超過100字元")] ¦ 最多 100 個字。
+public string Content { get; set; } ¦ 留言內容。
+[DisplayName("回覆內容：")] ¦ 顯示名稱。
+[StringLength(100, ErrorMessage = "回覆內容不可超過100字元")] ¦ 只限制長度；沒有 Required，因為留言當下還沒有回覆。
+public string Reply { get; set; } ¦ 回覆內容。` },
+    { f: '~/Views/Guestbooks/Create.cshtml', l: 'cshtml', src: String.raw`
+@Html.TextBoxFor(model => model.Name) ¦ 原本的輸入框。
+@Html.ValidationMessageFor(model => model.Name) ¦ 名字沒過驗證時，訊息出現在這裡。
+@Html.TextBoxFor(model => model.Content) ¦ 原本的輸入框。
+@Html.ValidationMessageFor(model => model.Content) ¦ 內容的錯誤訊息。` },
+    { f: '~/Views/Guestbooks/Index.cshtml', l: 'cshtml', x: '課本的 Edit 和 Reply 頁寫成 jqueryval.js，多了 .js；預設的包名稱沒有 .js，照抄會載入不到，驗證就不會動。建議三頁都寫 ~/bundles/jqueryval。', src: String.raw`
+@section Scripts { ¦ 把下面的內容送到版面底部的 Scripts 位置。
+    @Scripts.Render("~/bundles/jqueryval") ¦ 載入驗證用的 JavaScript。
+} ¦ 區塊結束。` }],
+  quiz: [
+    { q: '驗證規則為什麼寫在 Model，不寫在每個 View？', o: [['寫一次，所有用到這個 Model 的表單都適用', '對。新增、修改共用同一套規則。'], ['View 裡不能寫任何判斷', 'View 可以寫 if，只是規則散在各頁不好維護。'], ['寫在 Model 可以讓資料庫自動建立欄位', '這裡的資料表是自己建的，和標籤無關。']] },
+    { q: '驗證有擋下來，畫面卻沒有錯誤文字，最可能少了什麼？', o: [['View 裡的 ValidationMessageFor', '對。規則有生效，只是沒有地方顯示訊息。'], ['Model 裡的 [Required]', '如果少了它，根本不會擋。'], ['Service 裡的 conn.Close()', '這和資料庫連線有關，和驗證訊息無關。']] },
+    { q: '名字的 StringLength 為什麼是 20？', o: [['要和資料表的 nvarchar(20) 一致', '對。超過長度時先在畫面擋下，不會等到寫入才出錯。'], ['StringLength 最多只能寫 20', '沒有這個限制，內容欄位就寫 100。'], ['代表名字至少要 20 個字', '這個數字是上限，不是下限。']] },
+    { a: ['[Required(ErrorMessage = "請輸入名字")]'], c: '請幫 Name 加上必填驗證，錯誤訊息是：請輸入名字', post: 'public string Name { get; set; }', h: '[Required(ErrorMessage = "...")]，外面是中括號，不用分號。' },
+    { a: ['@Html.ValidationMessageFor(model => model.Name)', '@Html.ValidationMessageFor(m => m.Name)'], c: '請在 View 顯示 Name 的驗證錯誤訊息。', pre: '@Html.TextBoxFor(model => model.Name)', h: '方法名稱 ValidationMessageFor，裡面用 model => model.Name。' },
+    { s: '要讓驗證正常顯示，需要在哪三個地方做設定？', k: [['model', '模型', 'required', '屬性', 'guestbooks.cs'], ['validationmessage', '錯誤訊息', '訊息', 'create'], ['javascript', 'js', 'jquery', 'script', '腳本']], n: 3, m: '在 Model 寫驗證標籤（Required、StringLength），在 View 用 ValidationMessageFor 放錯誤訊息，在 Index 用 section Scripts 載入 jqueryval 的 JavaScript。' }] },
+
+{ id: 10, zone: 2, name: '改：修改留言', glyph: 'UPDATE', sec: '8-7', feat: 'edit',
+  goal: '先帶出舊資料，再把改好的內容存回去；已回覆的不能改。',
+  p: ['修改比新增多一步：要先用編號把舊資料找出來，填進表單讓使用者改。', '存檔前再用 ‹CheckUpdate› 檢查一次：留言要存在，而且還沒有回覆。'],
+  tb: [['方法', '做什麼'], ['‹GetDataById(Id)›', '用編號找一筆'], ['‹CheckUpdate(Id)›', '能不能改，回傳 true 或 false'], ['‹UpdateGuestbooks(資料)›', '執行 UPDATE']],
+  key: 'UPDATE 一定要有 WHERE，不然所有留言都會被改成一樣。',
+  ex: '畫面藏起按鈕不代表安全，使用者仍可自己送出請求，所以 Controller 一定要再呼叫 CheckUpdate，課本這點做得很好。',
+  todo: ['Service 依序加上 GetDataById、CheckUpdate、UpdateGuestbooks。', 'Controller 加上兩個 Edit。', '在 Edit 上按右鍵新增檢視，模型選 ‹Guestbooks›。', '在 Index 的迴圈裡加上「修改留言」連結。'],
+  flow: { t: '修改留言（課本圖 8-25）', s: [['U', 'C', '按「修改留言」，把 Id 帶給 GET 的 Edit。'], ['C', 'S', '呼叫 GetDataById(Id)。'], ['S', 'D', 'SELECT ... WHERE Id = 編號。'], ['D', 'S', '找到那一筆。'], ['S', 'C', '交回舊資料。'], ['C', 'V', '把舊資料帶進表單。'], ['V', 'U', '使用者看到已填好的內容並修改。'], ['U', 'C', '按下修改，送到 POST 的 Edit。'], ['C', 'S', 'CheckUpdate 通過後，呼叫 UpdateGuestbooks。'], ['S', 'D', '執行 UPDATE。'], ['D', 'S', '更新完成。'], ['S', 'C', '回到 Controller。'], ['C', 'U', '重新導向首頁。']] },
+  code: [{ f: 'Service：GetDataById', l: 'cs', src: String.raw`
+public Guestbooks GetDataById(int Id) ¦ 給編號，回傳一筆留言。
+{ ¦ 方法開始。
+    Guestbooks Data = new Guestbooks(); ¦ 準備一個物件。
+    string sql = $@" SELECT * FROM Guestbooks WHERE Id = {Id}; "; ¦ 只找這個編號。
+    try ¦ 試著執行。
+    { ¦ try 開始。
+        conn.Open(); ¦ 打開連線。
+        SqlCommand cmd = new SqlCommand(sql, conn); ¦ 準備指令。
+        SqlDataReader dr = cmd.ExecuteReader(); ¦ 執行查詢。
+        dr.Read(); ¦ 最多只有一筆，讀一次就好，不用 while。
+        Data.Id = Convert.ToInt32(dr["Id"]); ¦ 讀編號；如果沒有資料，這行會出錯並跳到 catch。
+        Data.Name = dr["Name"].ToString(); ¦ 讀名字。
+        Data.Content = dr["Content"].ToString(); ¦ 讀內容。
+        Data.CreateTime = Convert.ToDateTime(dr["CreateTime"]); ¦ 讀新增時間。
+        if (!string.IsNullOrWhiteSpace(dr["Reply"].ToString())) ¦ 如果回覆不是空白。
+        { ¦ if 開始。
+            Data.Reply = dr["Reply"].ToString(); ¦ 讀回覆。
+            Data.ReplyTime = Convert.ToDateTime(dr["ReplyTime"]); ¦ 讀回覆時間。
+        } ¦ if 結束。
+    } ¦ try 結束。
+    catch (Exception e) ¦ 找不到資料會到這裡。
+    { ¦ catch 開始。
+        Data = null; ¦ 用 null 表示「查無資料」。
+    } ¦ catch 結束。
+    finally ¦ 一定會執行。
+    { ¦ finally 開始。
+        conn.Close(); ¦ 關閉連線。
+    } ¦ finally 結束。
+    return Data; ¦ 回傳這筆留言，或 null。
+} ¦ 方法結束。` },
+    { f: 'Service：CheckUpdate 與 Update', l: 'cs', src: String.raw`
+public bool CheckUpdate(int Id) ¦ 回答「能不能改」。
+{ ¦ 方法開始。
+    Guestbooks Data = GetDataById(Id); ¦ 重複使用剛寫好的方法。
+    return (Data != null && Data.ReplyTime == null); ¦ 留言存在，而且還沒回覆，才可以改。
+} ¦ 方法結束。
+public void UpdateGuestbooks(Guestbooks UpdateData) ¦ 收到修改後的資料。
+{ ¦ 方法開始。
+    string sql = $@" UPDATE Guestbooks SET Name = '{UpdateData.Name}', ¦ 改名字。
+~        Content = '{UpdateData.Content}' WHERE Id = {UpdateData.Id}; "; ¦ 改內容，而且只改這個編號。
+    try ¦ 骨架和新增相同。
+    { ¦ try 開始。
+        conn.Open(); ¦ 打開連線。
+        SqlCommand cmd = new SqlCommand(sql, conn); ¦ 準備指令。
+        cmd.ExecuteNonQuery(); ¦ 執行修改。
+    } ¦ try 結束。
+    catch (Exception e) { throw new Exception(e.Message.ToString()); } ¦ 出錯就往外丟。
+    finally { conn.Close(); } ¦ 關閉連線。
+} ¦ 方法結束。` },
+    { f: 'Controller：兩個 Edit', l: 'cs', x: '課本用 if 和 else 都寫了回首頁；兩邊相同，這裡合併成一行，結果一樣。', src: String.raw`
+public ActionResult Edit(int Id) ¦ GET：打開修改頁。
+{ ¦ 方法開始。
+    Guestbooks Data = GuestbookService.GetDataById(Id); ¦ 找出舊資料。
+    return View(Data); ¦ 帶進表單。
+} ¦ 方法結束。
+[HttpPost] ¦ 下面只接 POST。
+public ActionResult Edit(int Id, [Bind(Include = "Name,Content")] Guestbooks UpdateData) ¦ Id 來自網址，名字和內容來自表單。
+{ ¦ 方法開始。
+    if (GuestbookService.CheckUpdate(Id)) ¦ 可以改才繼續。
+    { ¦ if 開始。
+        UpdateData.Id = Id; ¦ 表單沒有收 Id，所以要自己補上，WHERE 才找得到。
+        GuestbookService.UpdateGuestbooks(UpdateData); ¦ 執行修改。
+    } ¦ if 結束。
+    return RedirectToAction("Index"); ¦ 改完，或不能改，都回首頁。
+} ¦ 方法結束。` },
+    { f: 'View：Edit.cshtml 與連結', l: 'cshtml', src: String.raw`
+@using (Html.BeginForm()) ¦ 沒寫參數，代表送回目前這個網址，也就是 Edit。
+{ ¦ 表單開始。
+    @Html.TextBoxFor(model => model.Name) ¦ 輸入框會自動帶入舊的名字。
+    @Html.TextBoxFor(model => model.Content) ¦ 輸入框會自動帶入舊的內容。
+    if (Model.ReplyTime == null) ¦ 還沒回覆才顯示按鈕。
+    { ¦ if 開始。
+        <input type="submit" value="修改留言" /> ¦ 送出按鈕。
+    } ¦ if 結束。
+    else ¦ 已經回覆過。
+    { ¦ else 開始。
+        <text>此留言已回覆無法修改，請</text> ¦ 顯示提示文字。
+        @Html.ActionLink("返回列表", "Index") ¦ 回首頁的連結。
+    } ¦ else 結束。
+} ¦ 表單結束。
+@Html.ActionLink("修改留言", "Edit", new { Id = item.Id }) ¦ 這行放在 Index 的迴圈裡，帶著這筆的編號去 Edit。` }],
+  quiz: [
+    { q: 'UPDATE 忘了寫 WHERE，會發生什麼事？', o: [['所有留言都被改成同樣內容', '對。沒有條件，就是整張表都符合。'], ['只會改第一筆', '資料庫不會幫你選第一筆。'], ['SQL 會出錯，不會執行', '語法是正確的，所以真的會執行，非常危險。']] },
+    { q: 'CheckUpdate 什麼情況會回傳 true？', o: [['留言存在，而且還沒有回覆', '對。&& 代表兩個條件都要成立。'], ['留言存在，或還沒有回覆，其中一個成立就好', '這是 || 的意思，這裡用的是 &&。'], ['留言已經回覆過', '剛好相反，回覆過就不能改。']] },
+    { q: 'POST 的 Edit 為什麼要寫 ‹UpdateData.Id = Id;›？', o: [['Bind 只收 Name 和 Content，Id 要自己補', '對。沒補的話 Id 是 0，WHERE 找不到任何一筆。'], ['為了產生一個新的編號', '修改不會換編號，只是把原本的編號放進去。'], ['為了檢查 Id 是不是數字', 'MVC 轉成 int 時就檢查過了。']] },
+    { a: ['return (Data != null && Data.ReplyTime == null);', 'return Data != null && Data.ReplyTime == null;'], c: '請完成 CheckUpdate：Data 不是 null，而且 ReplyTime 是 null 時回傳 true。', pre: 'Guestbooks Data = GetDataById(Id);', h: 'return 條件一 && 條件二;' },
+    { a: ['UPDATE Guestbooks SET Name = \'Amy\' WHERE Id = 3;', 'UPDATE Guestbooks SET Name = \'Amy\' WHERE Id = 3', 'UPDATE Guestbooks SET Name = N\'Amy\' WHERE Id = 3;', 'UPDATE Guestbooks SET Name = N\'Amy\' WHERE Id = 3'], ci: 1, c: '請寫 SQL：把 Guestbooks 裡 Id 是 3 的留言，Name 改成 \'Amy\'。', h: 'UPDATE 表 SET 欄位 = 值 WHERE 條件' },
+    { s: '為什麼 View 已經把修改按鈕藏起來，Controller 還要再呼叫 CheckUpdate？', k: [['繞過', '直接', '網址', '自己送', '偽造', '仍然可以', '還是可以', '工具', '請求', '駭客'], ['安全', '伺服器', '後端', '檢查', '確認', '保護', '防止', '避免']], n: 2, m: '藏按鈕只是畫面效果，使用者仍可能直接送出請求繞過畫面，所以伺服器端必須再檢查一次，才能真正防止修改已回覆的留言。' }] },
+
+{ id: 11, zone: 2, name: '改：回覆留言', glyph: 'Reply', sec: '8-7', feat: 'reply',
+  goal: '用同樣的骨架做出回覆，並記下回覆時間。',
+  p: ['回覆看起來像「新增」，其實是修改原本那筆留言的 Reply 和 ReplyTime，所以 SQL 用 ‹UPDATE›。', '寫法和第 10 關幾乎一樣，只換了欄位。看得出哪裡相同，就代表你真的懂了。'],
+  tb: [['', '修改留言', '回覆留言'], ['更新的欄位', 'Name、Content', 'Reply、ReplyTime'], ['共用的檢查', '‹CheckUpdate›', '‹CheckUpdate›'], ['時間', '不變', '伺服器現在的時間']],
+  key: '一則留言只能回覆一次：有了 ReplyTime，CheckUpdate 就會回傳 false。',
+  todo: ['Service 加上 ReplyGuestbooks。', 'Controller 加上兩個 Reply。', '在 Reply 上按右鍵新增檢視，模型選 ‹Guestbooks›。', 'Index 迴圈裡加上「回覆留言」連結。'],
+  flow: { t: '回覆留言（課本圖 8-26）', s: [['U', 'C', '按「回覆留言」，進入 GET 的 Reply。'], ['C', 'S', '用 GetDataById 找出原留言。'], ['S', 'D', '查詢資料庫。'], ['D', 'S', '回傳那一筆。'], ['S', 'C', '交回 Controller。'], ['C', 'V', '顯示原留言與回覆輸入框。'], ['V', 'U', '使用者填寫回覆。'], ['U', 'C', '送到 POST 的 Reply。'], ['C', 'S', 'CheckUpdate 通過後，呼叫 ReplyGuestbooks。'], ['S', 'D', 'UPDATE 回覆內容與回覆時間。'], ['D', 'S', '更新完成。'], ['S', 'C', '回到 Controller。'], ['C', 'U', '回到首頁，看到回覆。']] },
+  code: [{ f: 'Service：ReplyGuestbooks', l: 'cs', src: String.raw`
+public void ReplyGuestbooks(Guestbooks ReplyData) ¦ 收到回覆資料。
+{ ¦ 方法開始。
+    string sql = $@" UPDATE Guestbooks SET Reply = '{ReplyData.Reply}', ¦ 寫入回覆內容。
+~        ReplyTime = '{DateTime.Now.ToString("yyyy/MM/dd HH:mm:ss")}' ¦ 同時記下現在的時間。
+~        WHERE Id = {ReplyData.Id}; "; ¦ 只更新這一筆。
+    try ¦ 骨架相同。
+    { ¦ try 開始。
+        conn.Open(); ¦ 打開連線。
+        SqlCommand cmd = new SqlCommand(sql, conn); ¦ 準備指令。
+        cmd.ExecuteNonQuery(); ¦ 執行。
+    } ¦ try 結束。
+    catch (Exception e) { throw new Exception(e.Message.ToString()); } ¦ 出錯往外丟。
+    finally { conn.Close(); } ¦ 關閉連線。
+} ¦ 方法結束。` },
+    { f: 'Controller：兩個 Reply', l: 'cs', src: String.raw`
+public ActionResult Reply(int Id) ¦ GET：打開回覆頁。
+{ ¦ 方法開始。
+    Guestbooks Data = GuestbookService.GetDataById(Id); ¦ 找出要回覆哪一筆。
+    return View(Data); ¦ 帶進頁面。
+} ¦ 方法結束。
+[HttpPost] ¦ 下面只接 POST。
+public ActionResult Reply(int Id, [Bind(Include = "Reply,ReplyTime")] Guestbooks ReplyData) ¦ 這次只收回覆相關欄位。
+{ ¦ 方法開始。
+    if (GuestbookService.CheckUpdate(Id)) ¦ 還沒回覆過才可以。
+    { ¦ if 開始。
+        ReplyData.Id = Id; ¦ 補上編號。
+        GuestbookService.ReplyGuestbooks(ReplyData); ¦ 寫入回覆。
+    } ¦ if 結束。
+    return RedirectToAction("Index"); ¦ 回首頁。
+} ¦ 方法結束。` },
+    { f: 'View：Reply.cshtml 的主要欄位', l: 'cshtml', src: String.raw`
+@Html.LabelFor(model => model.Reply) ¦ 顯示「回覆內容：」。
+@Html.TextBoxFor(model => model.Reply) ¦ 回覆輸入框。
+@Html.ValidationMessageFor(model => model.Reply) ¦ 超過 100 字時顯示錯誤。
+@Html.ActionLink("回覆留言", "Reply", new { Id = item.Id }) ¦ 這行放在 Index 的迴圈裡。` }],
+  quiz: [
+    { q: '回覆留言的 SQL 為什麼是 UPDATE，不是 INSERT？', o: [['回覆存在原本那筆留言的欄位裡，不是新的一筆', '對。Reply 和 ReplyTime 本來就是 Guestbooks 的欄位。'], ['INSERT 不能寫入時間', '可以，新增留言就用 INSERT 寫入 CreateTime。'], ['UPDATE 會自動寄信通知', 'SQL 不會做這件事。']] },
+    { q: '同一則留言回覆第二次，會怎樣？', o: [['CheckUpdate 回傳 false，直接回首頁', '對。ReplyTime 已經有值，不再是 null。'], ['會變成兩則回覆', '一筆留言只有一個 Reply 欄位，存不了兩則。'], ['整則留言會被刪除', '沒有執行 DELETE，不會刪除。']] },
+    { q: 'ReplyTime 的值從哪裡來？', o: [['Service 用 DateTime.Now 產生', '對。雖然 Bind 也收了 ReplyTime，但 SQL 用的是伺服器時間。'], ['使用者自己填', '頁面上沒有時間的輸入框。'], ['資料庫自動產生', '這個欄位沒有設定預設值，是程式寫進去的。']] },
+    { a: ['ReplyData.Id = Id;'], c: 'Bind 沒有收 Id。請把網址來的 Id 放進 ReplyData。', pre: 'if (GuestbookService.CheckUpdate(Id))\n{', h: '左邊是 ReplyData 的 Id，右邊是參數 Id。' },
+    { s: '比較「修改留言」和「回覆留言」：哪裡相同，哪裡不同？', k: [['update', 'checkupdate', 'getdatabyid', '流程', '步驟', '骨架', '檢查'], ['欄位', 'reply', '名字', '內容', 'name', 'content', '時間']], n: 2, m: '相同：都先用 GetDataById 找資料、用 CheckUpdate 檢查、最後執行 UPDATE。不同：修改更新的是 Name 和 Content，回覆更新的是 Reply 和 ReplyTime，而且會記錄時間。' }] },
+
+{ id: 12, zone: 2, name: '刪：刪除留言', glyph: 'DELETE', sec: '8-8', feat: 'del',
+  goal: '用編號刪除一筆留言。增刪改查到這裡全部完成。',
+  p: ['刪除最短：Service 一個方法、Controller 一個 Action、Index 一個連結，不需要自己的 View。'],
+  tb: [['功能', 'SQL', 'Action 數量', '需要自己的 View？'], ['查', 'SELECT', '1', '要'], ['增', 'INSERT', '2', '要'], ['改', 'UPDATE', '2', '要'], ['刪', 'DELETE', '1', '不用']],
+  key: 'DELETE 沒有 WHERE，整張表都會清空。',
+  ex: '課本用連結（GET）直接刪除，手滑按到就沒了，搜尋引擎的爬蟲也可能點到。正式網站建議改用 POST 表單，並先跳出確認視窗。',
+  todo: ['Service 加上 DeleteGuestbooks。', 'Controller 加上 Delete。', 'Index 迴圈裡加上「刪除留言」連結。', '執行後，先新增一筆測試留言再刪除它。'],
+  flow: { t: '刪除留言（課本圖 8-30）', s: [['U', 'C', '按「刪除留言」，把 Id 帶給 Delete。'], ['C', 'S', '呼叫 DeleteGuestbooks(Id)。'], ['S', 'D', '執行 DELETE ... WHERE Id = 編號。'], ['D', 'S', '刪除完成。'], ['S', 'C', '回到 Controller。'], ['C', 'U', '回首頁，那筆留言不見了。']] },
+  code: [{ f: 'Service：DeleteGuestbooks', l: 'cs', src: String.raw`
+public void DeleteGuestbooks(int Id) ¦ 只需要編號，不需要整筆資料。
+{ ¦ 方法開始。
+    string sql = $@" DELETE FROM Guestbooks WHERE Id = {Id}; "; ¦ 只刪這個編號；Id 是 int，不用單引號。
+    try ¦ 骨架相同。
+    { ¦ try 開始。
+        conn.Open(); ¦ 打開連線。
+        SqlCommand cmd = new SqlCommand(sql, conn); ¦ 準備指令。
+        cmd.ExecuteNonQuery(); ¦ 執行刪除。
+    } ¦ try 結束。
+    catch (Exception e) { throw new Exception(e.Message.ToString()); } ¦ 出錯往外丟。
+    finally { conn.Close(); } ¦ 關閉連線。
+} ¦ 方法結束。` },
+    { f: 'Controller：Delete', l: 'cs', src: String.raw`
+public ActionResult Delete(int Id) ¦ 網址帶來要刪的編號。
+{ ¦ 方法開始。
+    GuestbookService.DeleteGuestbooks(Id); ¦ 交給 Service 刪除。
+    return RedirectToAction("Index"); ¦ 回首頁，所以不需要 Delete.cshtml。
+} ¦ 方法結束。` },
+    { f: 'View：Index.cshtml 的三個連結', l: 'cshtml', src: String.raw`
+@Html.ActionLink("修改留言", "Edit", new { Id = item.Id }) ¦ 第 10 關做的。
+@Html.ActionLink("回覆留言", "Reply", new { Id = item.Id }) ¦ 第 11 關做的。
+@Html.ActionLink("刪除留言", "Delete", new { Id = item.Id }) ¦ 新增的：文字、Action 名稱、要帶的編號。` }],
+  quiz: [
+    { q: '為什麼 Delete 不需要自己的 View？', o: [['刪完直接導回 Index，沒有畫面要顯示', '對。RedirectToAction 之後，畫面由 Index 負責。'], ['MVC 規定 Delete 不能有 View', '可以有，例如做一個「確定刪除嗎」的確認頁。'], ['Service 會自動產生畫面', 'Service 只管資料，不管畫面。']] },
+    { q: '‹new { Id = item.Id }› 在 ActionLink 裡的作用是？', o: [['把這筆留言的編號帶給 Action', '對。會產生像 /Guestbooks/Delete/3 的網址。'], ['新增一筆留言到資料庫', '這裡的 new 只是建立一個小物件來裝參數。'], ['把留言的編號改掉', '只是傳遞編號，沒有修改任何資料。']] },
+    { q: 'WHERE Id = {Id} 的 {Id} 為什麼沒加單引號？', o: [['Id 是數字，SQL 的文字才需要單引號', '對。名字、內容是文字，才要包起來。'], ['課本漏掉了，會執行失敗', '數字本來就不用加，可以正常執行。'], ['加了大括號就一律不用單引號', '大括號是放入 C# 變數；文字變數外面還是要有單引號。']] },
+    { a: ['DELETE FROM Guestbooks WHERE Id = 5;', 'DELETE FROM Guestbooks WHERE Id = 5', 'DELETE Guestbooks WHERE Id = 5;', 'DELETE Guestbooks WHERE Id = 5'], ci: 1, c: '請寫 SQL：刪除 Guestbooks 裡 Id 是 5 的留言。', h: 'DELETE FROM 表 WHERE 條件' },
+    { a: ['@Html.ActionLink("刪除留言", "Delete", new { Id = item.Id })'], c: '請在 View 產生連結：文字是 刪除留言，連到 Delete，並帶上 item 的 Id。', h: '@Html.ActionLink("文字", "Action", new { Id = ... })，不用分號。' },
+    { s: '增、刪、改、查分別對應哪個 SQL 指令？', k: [['insert'], ['delete'], ['update'], ['select']], n: 4, m: '增是 INSERT，刪是 DELETE，改是 UPDATE，查是 SELECT。' }] },
+
+{ id: 13, zone: 3, name: '留言搜尋', glyph: 'LIKE', sec: '8-9', feat: 'search',
+  goal: '輸入關鍵字，找出名字、內容或回覆裡有這個字的留言。',
+  p: ['搜尋只是「查」加上條件，所以是修改原本的 GetDataList，不是重寫一個新功能。', '搜尋字會放進 ViewModel 的 Search，搜尋後輸入框才會保留剛才打的字。'],
+  tb: [['寫法', '找得到「Hello MVC」嗎？'], ["‹LIKE '%MVC%'›", '找得到，中間有就算'], ["‹LIKE 'MVC%'›", '找不到，必須以 MVC 開頭'], ["‹= 'MVC'›", '找不到，必須完全一樣']],
+  key: '搜尋不會改資料，用 GET，條件會留在網址上，可以分享。',
+  todo: ['‹GuestbooksViewModel› 加上 Search 屬性。', '修改 Service 的 GetDataList，多收一個 Search 參數。', '修改 Controller 的 Index，把 Search 傳進去。', '在 Index 加上搜尋表單，送出方式選 Get。'],
+  flow: { t: '搜尋留言（課本圖 8-31）', s: [['U', 'C', '輸入關鍵字送出，網址變成 ?Search=關鍵字。'], ['C', 'S', 'Index 把 Search 交給 GetDataList。'], ['S', 'D', '執行有 LIKE 條件的 SELECT。'], ['D', 'S', '只回傳符合的留言。'], ['S', 'C', '交回 List。'], ['C', 'V', '把留言和搜尋字一起交給 View。'], ['V', 'U', '顯示結果，輸入框保留關鍵字。']] },
+  code: [{ f: 'ViewModel：加上搜尋欄位', l: 'cs', src: String.raw`
+[DisplayName("搜尋：")] ¦ 畫面顯示的名稱。
+public string Search { get; set; } ¦ 記住使用者打的關鍵字。
+public List<Guestbooks> DataList { get; set; } ¦ 原本的留言清單。` },
+    { f: 'Service：GetDataList（有變動的部分）', l: 'cs', src: String.raw`
+public List<Guestbooks> GetDataList(string Search) ¦ 多收一個搜尋字。
+{ ¦ 方法開始。
+    List<Guestbooks> DataList = new List<Guestbooks>(); ¦ 準備空清單。
+    string sql = string.Empty; ¦ 先給空字串，等一下再決定用哪一句 SQL。
+    if (!string.IsNullOrWhiteSpace(Search)) ¦ 有輸入關鍵字。
+    { ¦ if 開始。
+        sql = $@" SELECT * FROM Guestbooks WHERE Name LIKE '%{Search}%' ¦ 名字包含關鍵字，
+~            OR Content LIKE '%{Search}%' ¦ 或內容包含關鍵字，
+~            OR Reply LIKE '%{Search}%'; "; ¦ 或回覆包含關鍵字。
+    } ¦ if 結束。
+    else ¦ 沒有輸入。
+    { ¦ else 開始。
+        sql = @" SELECT * FROM Guestbooks; "; ¦ 顯示全部；沒有放變數，所以不用 $。
+    } ¦ else 結束。
+    return DataList; ¦ 中間讀資料的 try、catch、finally 和第 6 關完全一樣，這裡省略。
+} ¦ 方法結束。` },
+    { f: 'Controller：Index', l: 'cs', src: String.raw`
+public ActionResult Index(string Search) ¦ 參數名稱和輸入框相同，MVC 會自動把值放進來。
+{ ¦ 方法開始。
+    GuestbooksViewModel Data = new GuestbooksViewModel(); ¦ 準備資料盒。
+    Data.Search = Search; ¦ 記住關鍵字，讓輸入框保留它。
+    Data.DataList = GuestbookService.GetDataList(Data.Search); ¦ 用關鍵字去查。
+    return View(Data); ¦ 交給 View。
+} ¦ 方法結束。` },
+    { f: 'View：搜尋表單', l: 'cshtml', src: String.raw`
+@using (Html.BeginForm("Index", "Guestbooks", FormMethod.Get)) ¦ 第三個參數指定用 GET 送出。
+{ ¦ 表單開始。
+    @Html.LabelFor(model => model.Search) ¦ 顯示「搜尋：」。
+    @Html.TextBoxFor(model => model.Search) ¦ 搜尋輸入框。
+    <input type="submit" value="搜尋" /> ¦ 搜尋按鈕。
+} ¦ 表單結束。` }],
+  quiz: [
+    { q: "‹LIKE '%MVC%'› 的兩個 % 代表什麼？", o: [['前後可以有任何文字，中間有 MVC 就符合', '對。% 代表零個以上的任意文字。'], ['相似度要超過 100%', '% 在這裡不是百分比，是萬用字元。'], ['只找開頭是 MVC 的', "只找開頭要寫成 'MVC%'。"]] },
+    { q: '搜尋表單為什麼用 GET？', o: [['只是查詢、不改資料，條件留在網址還能分享', '對。會改資料的動作才用 POST。'], ['因為 POST 沒辦法傳送中文', 'POST 可以傳中文。'], ['因為 GET 傳的資料別人看不到', '剛好相反，GET 的內容會出現在網址上。']] },
+    { q: '如果把三個 OR 條件改成 AND，會怎樣？', o: [['名字、內容、回覆都要有關鍵字才找得到', '對。條件太嚴，通常什麼都找不到。'], ['結果會變得更多', 'AND 條件越多，結果越少。'], ['結果完全一樣', 'OR 是任一成立，AND 是全部成立，差很多。']] },
+    { a: ["SELECT * FROM Guestbooks WHERE Name LIKE '%Kevin%';", "SELECT * FROM Guestbooks WHERE Name LIKE '%Kevin%'", "SELECT * FROM Guestbooks WHERE Name LIKE N'%Kevin%';", "SELECT * FROM Guestbooks WHERE Name LIKE N'%Kevin%'"], ci: 1, c: '請寫 SQL：找出 Guestbooks 裡 Name 包含 Kevin 的所有留言。', h: "WHERE 欄位 LIKE '%關鍵字%'" },
+    { a: ['if (!string.IsNullOrWhiteSpace(Search))', 'if (!String.IsNullOrWhiteSpace(Search))'], c: '請寫出 if 條件：當 Search 有輸入內容（不是 null 也不是空白）時成立。', h: '用 string.IsNullOrWhiteSpace，前面加上「相反」的符號。' },
+    { s: '為什麼 Controller 要寫 Data.Search = Search？', k: [['保留', '記住', '留著', '還在', '顯示', '帶回', '不會消失', '保存'], ['輸入框', '搜尋框', '欄位', '畫面', 'view', '關鍵字', '搜尋字', '頁面']], n: 2, m: '把關鍵字放進 ViewModel 傳回 View，搜尋後輸入框才會保留剛才打的關鍵字；之後換頁時也能帶著同樣的條件。' }] },
+
+{ id: 14, zone: 3, name: '分頁瀏覽', glyph: 'PAGE', sec: '8-10', feat: 'paging',
+  goal: '每頁只拿 5 筆留言，並做出頁碼連結。',
+  p: ['分頁要回答兩個問題：**總共幾頁**（SetMaxPaging），以及**這一頁是哪幾筆**（GetAllDataList）。'],
+  tb: [['頁碼', '從第幾筆：(頁碼 - 1) × 5 + 1', '到第幾筆：頁碼 × 5'], ['1', '1', '5'], ['2', '6', '10'], ['3', '11', '15']],
+  key: '總頁數要無條件進位：11 筆 ÷ 5 = 2.2，需要 3 頁。',
+  ex: '課本為了算筆數，把所有留言都讀一遍再數。資料多時會慢，可以改用 ‹SELECT COUNT(*) FROM Guestbooks›，直接請資料庫算。另外，課本註解寫「前後各五頁」，但迴圈從 ‹NowPage - 6› 開始，實際上前面會有 6 頁；改成 ‹NowPage - 5› 才是各五頁。',
+  todo: ['‹Services› 新增類別 ‹ForPaging.cs›。', '‹GuestbooksViewModel› 加上 ‹public ForPaging Paging { get; set; }›。', 'Service 加上 SetMaxPaging 與 GetAllDataList（各兩個版本：有搜尋、沒搜尋）。', 'Controller 的 Index 多收 ‹int Page = 1›。', 'Index 表格最後加上頁碼連結。'],
+  flow: { t: '分頁瀏覽（課本圖 8-34）', s: [['U', 'C', '按頁碼 2，網址帶著 Page=2。'], ['C', 'S', 'Index 建立 ForPaging(2)，呼叫 GetDataList。'], ['S', 'D', 'SetMaxPaging：數出總筆數，算總頁數。'], ['D', 'S', '回傳筆數，並修正不合理的頁碼。'], ['S', 'D', 'GetAllDataList：只拿第 6 到第 10 筆。'], ['D', 'S', '回傳這一頁的留言。'], ['S', 'C', '交回 List。'], ['C', 'V', '留言與分頁資訊一起交給 View。'], ['V', 'U', '顯示第 2 頁和頁碼連結。']] },
+  code: [{ f: '~/Services/ForPaging.cs：SetRightPage', l: 'cs', src: String.raw`
+public void SetRightPage() ¦ 修正亂填的頁碼。
+{ ¦ 方法開始。
+    if (this.NowPage < 1) ¦ 比 1 小，例如網址打 Page=-3。
+    { ¦ if 開始。
+        this.NowPage = 1; ¦ 回到第 1 頁。
+    } ¦ if 結束。
+    else if (this.NowPage > this.MaxPage) ¦ 超過最後一頁。
+    { ¦ else if 開始。
+        this.NowPage = this.MaxPage; ¦ 改成最後一頁。
+    } ¦ else if 結束。
+    if (this.MaxPage.Equals(0)) ¦ 一筆資料都沒有時，總頁數是 0。
+    { ¦ if 開始。
+        this.NowPage = 1; ¦ 上面會把頁碼設成 0，這裡再改回 1。
+    } ¦ if 結束。
+} ¦ 方法結束。` },
+    { f: 'Service：計算總頁數（重點）', l: 'cs', src: String.raw`
+int Row = 0; ¦ 從 0 開始數。
+while (dr.Read()) ¦ 每讀到一筆，
+{ ¦ 迴圈開始。
+    Row++; ¦ 就加 1。
+} ¦ 迴圈結束。
+Paging.MaxPage = Convert.ToInt32(Math.Ceiling(Convert.ToDouble(Row) / Paging.ItemNum)); ¦ 先轉小數再除，無條件進位，最後轉回整數。
+Paging.SetRightPage(); ¦ 有了總頁數，才能檢查頁碼合不合理。` },
+    { f: 'Service：只拿這一頁', l: 'cs', src: String.raw`
+string sql = $@" SELECT * FROM ¦ 從下面括號的結果裡查。
+~    (SELECT row_number() OVER(order by Id) AS sort,* FROM Guestbooks) m ¦ 內層：依 Id 排序，替每筆編上連續列號，取名 sort。
+~    WHERE m.sort BETWEEN {(paging.NowPage - 1) * paging.ItemNum + 1} ¦ 從這頁的第一筆，
+~    AND {paging.NowPage * paging.ItemNum}; "; ¦ 到這頁的最後一筆。` },
+    { f: 'Service 與 Controller：串起來', l: 'cs', src: String.raw`
+public List<Guestbooks> GetDataList(ForPaging Paging, string Search) ¦ 多收分頁物件。
+{ ¦ 方法開始。
+    List<Guestbooks> DataList = new List<Guestbooks>(); ¦ 準備清單。
+    if (!string.IsNullOrWhiteSpace(Search)) ¦ 有搜尋條件。
+    { ¦ if 開始。
+        SetMaxPaging(Paging, Search); ¦ 先算符合的有幾頁。
+        DataList = GetAllDataList(Paging, Search); ¦ 再拿這一頁。
+    } ¦ if 結束。
+    else ¦ 沒有搜尋條件。
+    { ¦ else 開始。
+        SetMaxPaging(Paging); ¦ 同名但少一個參數，這是多載。
+        DataList = GetAllDataList(Paging); ¦ 拿這一頁。
+    } ¦ else 結束。
+    return DataList; ¦ 回傳。
+} ¦ 方法結束。
+public ActionResult Index(string Search, int Page = 1) ¦ 網址沒帶 Page 時，預設第 1 頁。
+{ ¦ 方法開始。
+    GuestbooksViewModel Data = new GuestbooksViewModel(); ¦ 準備資料盒。
+    Data.Search = Search; ¦ 記住搜尋字。
+    Data.Paging = new ForPaging(Page); ¦ 用指定頁碼建立分頁物件。
+    Data.DataList = GuestbookService.GetDataList(Data.Paging, Data.Search); ¦ 拿這一頁的留言。
+    return View(Data); ¦ 交給 View。
+} ¦ 方法結束。` },
+    { f: 'View：頁碼連結', l: 'cshtml', x: '課本另外還有最前頁、上一頁、下一頁、最後頁四個連結，寫法都是 ActionLink。', src: String.raw`
+@for (var page = (Model.Paging.NowPage - 6); page < (Model.Paging.NowPage + 6); page++) ¦ 在目前頁的前後各取幾個頁碼。
+{ ¦ 迴圈開始。
+    if ((page > 0) && (page <= Model.Paging.MaxPage)) ¦ 頁碼真的存在才顯示。
+    { ¦ if 開始。
+        if (page == Model.Paging.NowPage) ¦ 就是目前這一頁。
+        { ¦ if 開始。
+            <b>@page</b> ¦ 粗體，不用連結。
+        } ¦ if 結束。
+        else ¦ 其他頁。
+        { ¦ else 開始。
+            @Html.ActionLink(page.ToString(), "Index", new { Page = page, Search = Model.Search }) ¦ 做成連結，並帶著搜尋字，換頁後條件才不會消失。
+        } ¦ else 結束。
+    } ¦ if 結束。
+} ¦ 迴圈結束。` }],
+  quiz: [
+    { q: '有 11 筆留言，每頁 5 筆，MaxPage 是多少？', o: [['3', '對。11 ÷ 5 = 2.2，Ceiling 無條件進位成 3。'], ['2', '這樣第 11 筆就看不到了，所以要進位。'], ['2.2', '頁數必須是整數，最後會用 ToInt32 轉換。'], ['5', '5 是每頁筆數 ItemNum，不是總頁數。']] },
+    { q: '第 3 頁會顯示第幾筆到第幾筆？（每頁 5 筆）', o: [['第 11 到 15 筆', '對。(3-1)×5+1 = 11，3×5 = 15。'], ['第 10 到 15 筆', '第 10 筆已經在第 2 頁了，所以公式要 +1。'], ['第 15 到 20 筆', '這樣會跳過第 11 到 14 筆。']] },
+    { q: '為什麼用 row_number()，不直接用 Id 判斷第幾筆？', o: [['刪除過留言後 Id 會跳號，每頁筆數就不準', '對。row_number 永遠是連續的 1、2、3。'], ['Id 不能拿來排序', '可以，這裡就是用 order by Id 排序的。'], ['row_number 可以順便刪除留言', '它只負責編號，不會改資料。']] },
+    { q: '頁碼連結為什麼要帶 Search = Model.Search？', o: [['換頁後才會保留搜尋條件', '對。沒帶的話，按第 2 頁會變成看全部留言。'], ['不帶的話 ActionLink 會編譯失敗', '可以編譯，只是換頁後搜尋條件會消失。'], ['為了讓頁碼變成粗體', '粗體是由 <b> 標籤做的。']] },
+    { a: ['public ActionResult Index(string Search, int Page = 1)'], c: '請寫出 Index 的宣告：收 string 的 Search，和 int 的 Page，Page 沒給時預設 1。', h: '參數預設值直接寫在後面：int Page = 1' },
+    { s: '計算總頁數時，為什麼要先轉成 double，再用 Math.Ceiling？', k: [['小數', '餘數', '捨去', '整數除', '丟掉', '去掉'], ['進位', '最後一頁', '剩下', '不足', '多一頁', '少一頁']], n: 2, m: '整數相除會直接捨去小數，11 / 5 會變成 2；先轉成 double 得到 2.2，再用 Ceiling 無條件進位成 3，剩下的留言才有頁面可以顯示。' }] }
+];
+{
+/* ---------- 小工具 ---------- */
+const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = s => esc(s).replace(/‹(.+?)›/g, '<code>$1</code>').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const ZC = ['var(--c)', 'var(--d)', 'var(--v)', 'var(--m)'];
+const star = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.6 7 .8-5.200 4.800 1.400 7L12 17.700 5.800 21.200l1.400-7L2 9.400l7-.8z" fill="${on ? '#ffcf4a' : 'none'}" stroke="${on ? '#a87900' : '#7da9ae'}" stroke-width="1.500"/></svg>`;
+const stars = n => `<span class="stars" role="img" aria-label="${n} 顆星">${[1, 2, 3].map(i => star(i <= n)).join('')}</span>`;
+
+/* ---------- 進度（存在自己的瀏覽器） ---------- */
+const KEY = 'guestbook-quest-1';
+const SEED = () => [['小安', 'Hello MVC', '歡迎！'], ['Kevin', '這是第一個留言板'], ['阿哲', '終於看懂 Controller 了'], ['Mia', 'SELECT 原來這麼簡單'], ['小魚', 'finally 記得關連線', '沒錯'], ['Leo', '分頁怎麼做？'], ['安安', 'MVC 好好玩']].map((m, i) => ({ id: i + 1, n: m[0], c: m[1], t: `2026/12/0${i + 1} 10:2${i}`, r: m[2] || '', rt: m[2] ? `2026/12/0${i + 2} 09:00` : '' }));
+let S = { st: {}, xp: {}, w: [], o: [], bug: 0, free: false, toys: true, exam: 0, todo: {}, name: '', msgs: SEED(), nid: 8 };
+try { const j = JSON.parse(localStorage.getItem(KEY)); if (j) S = { ...S, ...j }; } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const done = id => S.st[id] > 0, open = id => S.free || id === 1 || done(id - 1) || done(id);
+const xp = () => Object.values(S.xp).reduce((a, b) => a + b, 0) + S.bug * 5 + S.o.length * 5;
+const RANK = [[0, '實習生'], [150, '助理工程師'], [450, '工程師'], [850, '資深工程師'], [1250, '架構師']];
+const BADGE = [['MVC', 'Hello MVC', '通過第 1 關', () => done(1)], ['3 層', '架構師之眼', '通過第 1 到 3 關', () => [1, 2, 3].every(done)], ['TABLE', '地基完工', '通過第 4、5 關', () => [4, 5].every(done)], ['CRUD', '增刪改查全通', '通過第 6 到 12 關', () => [6, 7, 8, 9, 10, 11, 12].every(done)], ['LIKE', '搜尋分頁達人', '通過第 13、14 關', () => [13, 14].every(done)], ['100%', '零失誤', '任 5 關拿到三顆星', () => Object.values(S.st).filter(x => x === 3).length >= 5], ['A-Z', '字典控', '查看 100 個不同的單字', () => S.w.length >= 100], ['BUG', '除錯獵人', '抓到 5 隻背景裡的蟲', () => S.bug >= 5], ['{ ; }', '收藏家', '點過 4 種背景小物件', () => S.o.length >= 4], ['80+', '通過大考', '考試 10 題以上，拿到 80 分', () => S.exam >= 80]];
+let had = null;
+function sync(quiet) {
+  const x = xp(); let i = RANK.length - 1; while (x < RANK[i][0]) i--; const nx = RANK[i + 1];
+  $('#rank').innerHTML = `<span>${RANK[i][1]}<br>${x} 分</span><i><b style="width:${nx ? (x - RANK[i][0]) / (nx[0] - RANK[i][0]) * 100 : 100}%"></b></i>`;
+  const now = BADGE.filter(b => b[3]()).map(b => b[1]);
+  if (had && !quiet) { const n = now.find(b => !had.includes(b)); if (n) setTimeout(() => toast(`獲得徽章：${n}`), 900); }
+  had = now; save();
+}
+let tt; const toast = m => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 2600); };
+function burst() { if (calm) return; const g = ['{', '}', ';', '=>', '@', '</>', '&&']; for (let i = 0; i < 34; i++) { const b = document.createElement('span'); b.className = 'bit'; b.textContent = g[i % g.length]; b.style.cssText = `left:${Math.random() * 100}%;top:-40px;color:${['#ff8566', '#6bb8ff', '#ffcf4a', '#c9b0ff', '#7fe0c3'][i % 5]}`; document.body.append(b); b.animate([{ transform: 'none' }, { transform: `translate(${Math.random() * 160 - 80}px,${innerHeight + 90}px) rotate(${Math.random() * 720 - 360}deg)` }], { duration: 1500 + Math.random() * 1400, delay: Math.random() * 400, easing: 'cubic-bezier(.3,.1,.7,1)' }).onfinish = () => b.remove(); } }
+
+/* ---------- 換頁 ---------- */
+let cur = '', curLv = 1, step = 'learn', ft = 0;
+const stopFlow = () => { clearInterval(ft); ft = 0; };
+function go(v, keep) {
+  let m = /^lv-(\d+)$/.exec(v);
+  if (m && (!LEVELS[m[1] - 1] || !open(+m[1]))) { toast(`先通過第 ${m[1] - 1} 關，就能解鎖`); if (cur) return; v = 'home'; m = null; }
+  if (!m && !['home', 'exam', 'board', 'words'].includes(v)) v = 'home';
+  cur = v; $$('.view').forEach(e => e.classList.toggle('show', e.id === (m ? 'level' : v)));
+  document.body.classList.toggle('inlevel', !!m);
+  $$('nav button').forEach(b => b.dataset.go === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  stopFlow(); $('#lvbody').innerHTML = ''; $('#exbody').innerHTML = ''; // 清掉上一頁，避免重複的欄位
+  if (m) { curLv = +m[1]; if (!keep) step = 'learn'; drawLevel(); } else if (v === 'home') drawHome(); else if (v === 'exam') drawExam(); else if (v === 'board') drawBoard(); else drawWords();
+  try { if (location.hash.slice(1) !== (v === 'home' ? '' : v)) history.replaceState(null, '', '#' + (v === 'home' ? '' : v)); } catch (e) {}
+  scrollTo(0, 0); document.body.classList.remove('past'); keepAt = 0;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+addEventListener('hashchange', () => { const h = location.hash.slice(1) || 'home'; if (h !== cur) go(h); });
+
+/* ---------- 首頁：四層機器 ---------- */
+const LAY = [
+  { k: 'View', y: 30, f: '#ff8566', a: '#d9603f', b: '#b54a2d', t: 'View：使用者看到的畫面。負責顯示留言和表單，不處理資料。' },
+  { k: 'Controller', y: 150, f: '#6bb8ff', a: '#3f8fd9', b: '#2c72b3', pads: ['Index', 'Create', 'Edit', 'Delete'], t: 'Controller：接收請求，決定要找誰做事、最後顯示哪個頁面。' },
+  { k: 'Service', y: 270, f: '#7fe0c3', a: '#4fb597', b: '#38917a', pads: ['SELECT', 'INSERT', 'UPDATE', 'DELETE'], t: 'Service：寫 SQL、開關連線，把資料庫的資料變成 C# 物件。' },
+  { k: '資料庫', y: 390, f: '#1c6b79', a: '#145462', b: '#0f4451', t: '資料庫：真正保存留言的地方，關掉網站資料也不會不見。' }];
+let pins = ['Hello MVC', '你好', '測試'];
+function machine() {
+  const iso = y => `matrix(.866,.5,-.866,.5,300,${y})`;
+  const pl = [...LAY].reverse().map(L => {
+    let inn = '';
+    if (L.k === 'View') inn = `<g transform="${iso(L.y)}"><rect x="14" y="14" width="212" height="212" fill="#f2f7f5" rx="6"/><path d="M14 20a6 6 0 0 1 6-6h200a6 6 0 0 1 6 6v18H14z" fill="#0d2b32"/><circle cx="28" cy="26" r="4.500" fill="#ff8566"/><circle cx="42" cy="26" r="4.500" fill="#ffcf4a"/>${pins.map((p, i) => `<rect x="28" y="${52 + i * 56}" width="184" height="46" rx="4" fill="${['#ffcf4a', '#c9b0ff', '#7fe0c3'][i]}"/><text x="40" y="${82 + i * 56}" font-size="19" font-weight="600" fill="#0d2b32">${esc(p)}</text>`).join('')}</g>`;
+    else if (L.pads) inn = `<g transform="${iso(L.y)}">${L.pads.map((p, i) => { const x = i < 2 ? 128 : 14 + (i - 2) * 0, X = [132, 132, 20, 20][i], Y = [128, 182, 182, 128][i]; return `<rect x="${X}" y="${Y}" width="94" height="42" rx="5" fill="${L.b}"/><text x="${X + 47}" y="${Y + 27}" text-anchor="middle" font-size="17" font-weight="600" fill="#fff">${p}</text>`; }).join('')}</g>`;
+    else inn = [[205, 125], [395, 125], [300, 178]].map(([x, y]) => { const Y = L.y + y; return `<ellipse cx="${x}" cy="${Y + 30}" rx="50" ry="22" fill="#0b3d47" opacity=".5"/><path d="M${x - 42} ${Y - 34}v58a42 18 0 0 0 84 0v-58z" fill="#e0a92a"/><path d="M${x + 8} ${Y - 16}v58a42 18 0 0 0 34-18v-58z" fill="#bd8713"/><path d="M${x - 42} ${Y - 6}a42 18 0 0 0 84 0" fill="none" stroke="#8f6408" stroke-width="3"/><ellipse cx="${x}" cy="${Y - 34}" rx="42" ry="18" fill="#ffe08a"/>`; }).join('');
+    const y = L.y;
+    return `<g class="pl" tabindex="0" role="button" data-k="${L.k}" aria-label="${L.t}"><g><path d="M92 ${y + 120}L300 ${y + 240}v18L92 ${y + 138}z" fill="${L.a}"/><path d="M508 ${y + 120}L300 ${y + 240}v18l208-120z" fill="${L.b}"/><path d="M300 ${y}l208 120-208 120L92 ${y + 120}z" fill="${L.f}"/>${inn}</g><path d="M512 ${y + 128}h26" stroke="#eef7f5" stroke-width="2"/><text x="544" y="${y + 134}" font-size="${L.k.length > 7 ? 15 : 18}" font-weight="600" fill="#eef7f5">${L.k}</text></g>`;
+  }).join('');
+  $('#machine').innerHTML = pl + `<g id="drop" opacity="0" transform="translate(0,0)"><rect x="262" y="112" width="76" height="50" rx="5" fill="#f2f7f5" stroke="#0d2b32" stroke-width="4"/><path d="M276 130h48M276 143h30" stroke="#0d2b32" stroke-width="4"/></g>`;
+}
+const hot = k => { $$('#machine .pl').forEach(g => g.classList.toggle('hot', g.dataset.k === k)); const L = LAY.find(l => l.k === k); if (L) $('#mtext').textContent = L.t; };
+$('#machine').addEventListener('click', e => { const g = e.target.closest('.pl'); if (g) hot(g.dataset.k); });
+$('#machine').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const g = e.target.closest('.pl'); if (g) hot(g.dataset.k); } });
+let running = false;
+$('#tryf').addEventListener('submit', async e => {
+  e.preventDefault(); if (running) return; const v = $('#tryt').value.trim(); if (!v) { $('#mtext').textContent = '還沒打字。真正的留言板會用 [Required] 擋下空白留言，第 9 關會學到。'; return; }
+  running = true; const d = $('#drop'), wait = t => new Promise(r => setTimeout(r, t)), say = t => $('#mtext').textContent = t;
+  const at = (i, t) => { hot(LAY[i].k); d.style.transform = `translateY(${i * 120}px)`; say(t); };
+  d.style.opacity = 1; at(0, `你在 View 的表單打了「${v}」，按下送出。`); await wait(1300); at(1, 'Controller 的 Create 收到資料，轉交給 Service。'); await wait(1300); at(2, 'Service 組出 INSERT 語法，打開連線。'); await wait(1300); at(3, '資料庫存好這筆留言，並自動編號。'); await wait(1300);
+  d.style.transform = 'translateY(0)'; await wait(600); d.style.opacity = 0; pins = [v.length > 8 ? v.slice(0, 7) + '…' : v, ...pins].slice(0, 3); machine(); say('Controller 重新導向首頁，留言出現在畫面最上層。這就是一次完整的新增。'); $('#tryt').value = ''; running = false;
+});
+
+/* ---------- 首頁：地圖 ---------- */
+function drawHome() {
+  if (!running) machine();
+  const n = LEVELS.filter(l => done(l.id)).length, nx = LEVELS.find(l => !done(l.id));
+  $('#cta').innerHTML = `<button class="btn" data-go="${nx ? 'lv-' + nx.id : 'exam'}">${n === 0 ? '開始第 1 關' : nx ? `繼續第 ${nx.id} 關：${nx.name}` : '全部過關，去考試'}</button><button class="btn sub" data-go="board">看我的留言板</button>`;
+  $('#mapsum').textContent = `已通過 ${n} / 14 關`;
+  drawMap();
+  $('#badges').innerHTML = BADGE.map(b => `<div class="badge ${b[3]() ? '' : 'no'}"><i>${esc(b[0])}</i><span><strong>${b[1]}</strong>${b[2]}</span></div>`).join('');
+  const ok = n === 14 && S.exam >= 80; $('#certbox').innerHTML = ok ? `<div class="paper"><div class="cert"><h2>結業證書</h2><p>恭喜</p><input id="cname" maxlength="20" placeholder="輸入你的名字" aria-label="證書姓名" value="${esc(S.name)}"><p>完成「留言板闖關」全部 14 關，考試成績 ${S.exam} 分。<br>已學會 MVC 架構，以及留言板的增、刪、改、查、搜尋與分頁。</p></div></div>` : '';
+  const c = $('#cname'); if (c) c.oninput = () => { S.name = c.value; save(); };
+}
+let mapCols = 0;
+function drawMap() {
+  const m = $('#map'), w = m.clientWidth; if (!w) return; const cols = mapCols = w > 700 ? 5 : 3; m.style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`;
+  const it = [...LEVELS.map(l => ({ id: l.id, g: l.glyph, n: l.name, z: ZC[l.zone], ok: open(l.id), s: S.st[l.id] || 0, sec: l.sec === '基礎觀念' ? '基礎觀念' : `課本 ${l.sec}` })), { id: 15, g: 'EXAM', n: '總測驗', z: 'var(--paper)', ok: true, s: 0, sec: S.exam ? `最高 ${S.exam} 分` : '隨時可考' }];
+  const nx = LEVELS.find(l => !done(l.id));
+  m.innerHTML = '<svg class="tr" aria-hidden="true"></svg>' + it.map((x, i) => { const r = Math.floor(i / cols), c = r % 2 ? cols - 1 - i % cols : i % cols; return `<button class="node ${x.ok ? '' : 'lock'} ${nx && nx.id === x.id ? 'next' : ''}" style="--z:${x.z};grid-row:${r + 1};grid-column:${c + 1}" data-go="${x.id === 15 ? 'exam' : 'lv-' + x.id}"><span class="chip">${esc(x.g)}</span><strong>${x.id < 15 ? x.id + '. ' : ''}${x.n}</strong><small>${x.ok ? x.sec : '未解鎖'}</small>${x.id < 15 ? stars(x.s) : ''}</button>`; }).join('');
+  const b = m.getBoundingClientRect(), p = $$('.chip', m).map(c => { const r = c.getBoundingClientRect(); return [r.left - b.left + r.width / 2, r.top - b.top + r.height / 2]; });
+  $('.tr', m).innerHTML = p.slice(1).map((q, i) => `<path d="M${p[i][0]} ${p[i][1]}L${q[0]} ${q[1]}" stroke="${done(i + 1) ? '#ffcf4a' : '#2b6470'}" stroke-width="8" fill="none"/>`).join('');
+}
+const mapRO = new ResizeObserver(() => { if (cur === 'home') drawMap(); }); mapRO.observe($('#map').parentElement);
+
+/* ---------- 關卡 ---------- */
+const TAB = { learn: '觀念', flow: '流程', code: '程式碼', quiz: '測驗' };
+function drawLevel() {
+  const L = LEVELS[curLv - 1], tabs = ['learn', L.flow && 'flow', 'code', 'quiz'].filter(Boolean);
+  $('#lvname').textContent = `第 ${L.id} 關　${L.name}`; $('#lvgoal').textContent = L.goal;
+  $('#lvtabs').innerHTML = tabs.map(t => `<button role="tab" aria-selected="${t === step}" data-t="${t}">${TAB[t]}</button>`).join('');
+  $$('#lvtabs button').forEach(b => b.onclick = () => { step = b.dataset.t; drawLevel(); });
+  const B = $('#lvbody'), i = tabs.indexOf(step), nx = tabs[i + 1]; stopFlow();
+  if (step === 'learn') {
+    const tb = L.tb ? `<table><tr>${L.tb[0].map(h => `<th>${fmt(h)}</th>`).join('')}</tr>${L.tb.slice(1).map(r => `<tr>${r.map(c => `<td>${fmt(c)}</td>`).join('')}</tr>`).join('')}</table>` : '';
+    B.innerHTML = `<div class="${tb ? 'cols' : ''}"><div>${L.p.map(p => `<p>${fmt(p)}</p>`).join('')}<p class="keyline">${fmt(L.key).replace(/<code>/g, '<code style="background:#ffe9a8">')}</p></div>${tb ? `<div>${tb}</div>` : ''}</div>` + (L.extra ? '<p class="note" style="margin-top:20px">這一關是第八章以外的基礎觀念，用留言板的程式當例子。</p>' : '') + (L.ex ? `<div class="ex"><strong>課本沒寫的補充</strong><p>${fmt(L.ex)}</p></div>` : '');
+  } else if (step === 'flow') drawFlow(B, L.flow); else if (step === 'code') drawCode(B, L);
+  else quiz(B, shuffleQ(L.quiz.map((q, k) => ({ ...q, lv: L.id, id: L.id + '-' + k }))), r => finish(L, r));
+  if (nx) { B.insertAdjacentHTML('beforeend', `<div class="end"><button class="btn">${nx === 'quiz' ? '開始測驗' : '下一步：' + TAB[nx]}</button></div>`); $('.end .btn', B).onclick = () => { step = nx; drawLevel(); $('#lvtabs').scrollIntoView({ block: 'start' }); }; }
+}
+const shuffleQ = q => q; // 關卡內依「選擇 → 程式碼 → 簡答」由易到難
+
+/* 流程動畫 */
+const ST = { U: ['使用者', '瀏覽器', 16, 50, '#f2f7f5'], C: ['Controller', '指揮', 43, 21, 'var(--c)'], V: ['View', '畫面', 43, 79, 'var(--v)'], S: ['Service', '寫 SQL', 83, 21, 'var(--s)'], D: ['資料庫', 'SQL Server', 83, 79, 'var(--d)'] };
+function drawFlow(B, F) {
+  let i = 0; const ln = (a, b) => `<line x1="${ST[a][2]}%" y1="${ST[a][3]}%" x2="${ST[b][2]}%" y2="${ST[b][3]}%" stroke="#2b6470" stroke-width="5"/>`;
+  B.innerHTML = `<h3 style="margin-bottom:14px">${F.t}</h3><div class="flow"><svg class="w">${ln('U', 'C') + ln('C', 'V') + ln('V', 'U') + ln('C', 'S') + ln('S', 'D')}</svg>${Object.entries(ST).map(([k, s]) => `<div class="st" data-k="${k}" style="left:${s[2]}%;top:${s[3]}%;--k:${s[4]}">${s[0]}<small>${s[1]}</small></div>`).join('')}<div id="pk"></div></div><div class="fsteps"><button class="btn sub" id="fp">上一步</button><p aria-live="polite" id="ftx"></p><button class="btn" id="fn">下一步</button></div><div class="row" style="margin-top:12px"><button class="btn sub" id="fa">自動播放</button><span id="fc" class="note" style="margin:0"></span></div>`;
+  const show = () => { const s = F.s[i], p = $('#pk'), a = ST[s[0]], b = ST[s[1]]; p.style.transition = 'none'; p.style.left = a[2] + '%'; p.style.top = a[3] + '%'; p.offsetWidth; p.style.transition = ''; p.style.left = (a[2] + (b[2] - a[2]) * .56) + '%'; p.style.top = (a[3] + (b[3] - a[3]) * .56) + '%'; $$('.st', B).forEach(e => e.classList.toggle('hot', s.slice(0, 2).includes(e.dataset.k))); $('#ftx').textContent = s[2]; $('#fc').textContent = `第 ${i + 1} 步，共 ${F.s.length} 步`; $('#fp').disabled = i === 0; $('#fn').disabled = i === F.s.length - 1; };
+  $('#fp').onclick = () => { stopFlow(); lab(); i--; show(); }; $('#fn').onclick = () => { stopFlow(); lab(); i++; show(); };
+  const lab = () => $('#fa').textContent = ft ? '暫停' : '自動播放';
+  $('#fa').onclick = () => { if (ft) stopFlow(); else { if (i === F.s.length - 1) i = -1; const tick = () => { if (i < F.s.length - 1) { i++; show(); } if (i === F.s.length - 1) { stopFlow(); lab(); } }; ft = setInterval(tick, 2600); tick(); } lab(); }; show();
+}
+
+/* 程式碼：滑過或點一下看解釋 */
+function drawCode(B, L) {
+  let f = 0, pin = null;
+  B.innerHTML = `<div class="codebox"><div><div class="files" role="tablist">${L.code.map((c, i) => `<button role="tab" data-i="${i}">${esc(c.f)}</button>`).join('')}</div><div class="src" id="src"></div><p class="note" id="fx"></p></div><aside class="tip" id="tip" aria-live="polite"></aside></div>${L.todo ? `<h3 style="margin-top:34px">在 Visual Studio 動手做</h3><ul class="todo">${L.todo.map((t, i) => `<li><label><input type="checkbox" id="td-${L.id}-${i}" ${S.todo[L.id + '-' + i] ? 'checked' : ''}><span>${fmt(t)}</span></label></li>`).join('')}</ul>` : ''}`;
+  $$('.todo input', B).forEach((c, i) => c.onchange = () => { S.todo[L.id + '-' + i] = c.checked; save(); });
+  let toks = [], lines = [];
+  const tip = (ln, k) => {
+    const [, le] = lines[ln], t = k == null ? null : toks[ln][k]; $$('.hot', $('#src')).forEach(e => e.classList.remove('hot')); const row = $(`.ln[data-l="${ln}"]`, B); row.classList.add('hot');
+    let h = '';
+    if (t) { $(`.w[data-k="${k}"]`, row)?.classList.add('hot'); const d = t.k === 'STR' ? { m: '一段文字，程式會照原樣使用。', w: '用雙引號包起來，C# 才知道這是文字，不是變數名稱。' } : t.k === 'TXT' ? { m: '直接顯示在網頁上的文字。', w: '放在標籤裡面的字，瀏覽器會照樣顯示。' } : t.k === 'INTERP' ? { m: '在 SQL 文字裡挖一個洞，放進 C# 變數的值。', w: '前面有 $ 才有效，沒有 $ 就會變成普通的大括號。' } : DICT[t.k] || { m: '', w: '' };
+      h = `<div class="word">${esc(t.t)}</div><dl style="margin:0"><dt>意思</dt><dd>${esc(d.m)}</dd>${d.w ? `<dt>為什麼用它</dt><dd>${esc(d.w)}</dd>` : ''}`; if (DICT[t.k] && !S.w.includes(t.k)) { S.w.push(t.k); sync(); } }
+    else h = `<div class="word" style="font-size:19px">第 ${ln + 1} 行</div><dl style="margin:0">`;
+    $('#tip').innerHTML = h + `<dt>這一行在做什麼</dt><dd>${esc(le)}</dd></dl><footer>${pin ? '已固定，再點同一個字取消。' : '滑過任何一個字看解釋，點一下可以固定。'}<br>已查過 ${S.w.length} 個單字</footer>`;
+  };
+  const file = () => {
+    const c = L.code[f]; pin = null; $$('.files button', B).forEach((b, i) => b.setAttribute('aria-selected', i === f));
+    lines = c.src.trim().split('\n').map(l => l.split(' ¦ ')); if (c.src.startsWith('\n')) lines[0][0] = c.src.slice(1).split('\n')[0].split(' ¦ ')[0]; toks = lines.map(l => lex(l[0], c.l));
+    $('#src').innerHTML = toks.map((t, i) => `<div class="ln" data-l="${i}" data-n="${i + 1}" tabindex="0"><span>${t.map((x, k) => x.c === 'ws' ? x.t : `<span class="w ${x.c}" data-k="${k}">${esc(x.t)}</span>`).join('')}</span></div>`).join('');
+    $('#fx').textContent = c.x || ''; const k = toks[0].findIndex(x => x.c !== 'ws'); tip(0, k);
+  };
+  const at = e => { const w = e.target.closest('.w'), l = e.target.closest('.ln'); return l ? [+l.dataset.l, w ? +w.dataset.k : null] : null; };
+  const box = $('#src'); box.addEventListener('pointerover', e => { if (e.pointerType === 'touch' || pin) return; const a = at(e); if (a) tip(...a); });
+  box.addEventListener('click', e => { const a = at(e); if (!a) return; const id = a.join(); pin = pin === id ? null : id; if (matchMedia('(hover:none)').matches) pin = null; tip(...a); });
+  box.addEventListener('focusin', e => { if (!e.target.matches(':focus-visible')) return; const l = e.target.closest('.ln'); if (l && !pin) tip(+l.dataset.l, null); });
+  box.addEventListener('keydown', e => { const l = e.target.closest('.ln'); if (!l) return; const n = +l.dataset.l; if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); $(`.ln[data-l="${n + (e.key === 'ArrowDown' ? 1 : -1)}"]`, box)?.focus(); } if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const ws = $$('.w', l), h = ws.findIndex(x => x.classList.contains('hot')), j = Math.max(0, Math.min(ws.length - 1, h + (e.key === 'ArrowRight' ? 1 : -1))); if (ws[j]) tip(n, +ws[j].dataset.k); } });
+  $$('.files button', B).forEach((b, i) => b.onclick = () => { f = i; file(); }); file();
+}
+
+/* ---------- 判分 ---------- */
+const half = s => s.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/\u3000/g, ' ');
+const cut = s => s.match(/"[^"]*"|'[^']*'|\w+|=>|==|!=|&&|\|\||\S/g) || [];
+function gradeCode(q, raw) {
+  const v = half(raw).trim(); if (!v) return { ok: false, m: '還沒輸入程式碼。', blank: 1 };
+  const out = v.replace(/"[^"]*"|'[^']*'/g, ''), fw = out.match(/[；（）｛｝［］＝，．＜＞＆｜！？：]/); if (fw) return { ok: false, m: `有全形符號「${fw[0]}」。程式要用半形，請切換成英文輸入法。` };
+  const N = t => q.ci ? t.toLowerCase() : t, me = cut(v).map(N); let best = null;
+  for (const a of q.a) { const an = cut(a).map(N); let i = 0; while (i < an.length && i < me.length && an[i] === me[i]) i++; if (i === an.length && i === me.length) return { ok: true }; if (!best || i > best.i) best = { i, an, raw: cut(a) }; }
+  const { i, an } = best;
+  if (!q.ci && q.a.some(a => cut(a).join(' ').toLowerCase() === me.join(' ').toLowerCase())) { return { ok: false, m: `大小寫不對：你寫「${me[i]}」。C# 會分大小寫，再檢查一次。` }; }
+  if (i === me.length) return { ok: false, m: an.length - i === 1 && an[i] === ';' ? '只差最後的分號。' : `目前寫的都對，但「${me[i - 1]}」後面還少了東西。` };
+  if (i === an.length) return { ok: false, m: `後面多了「${me[i]}」，這一行不需要它。` };
+  return { ok: false, m: i ? `前面 ${i} 個單字都對，從「${me[i]}」開始不對。` : `開頭的「${me[0]}」不對。` };
+}
+function gradeShort(q, raw) {
+  const v = raw.toLowerCase().replace(/[\s，。、,.;；：:（）()「」"'!！?？]/g, ''); if (v.length < 4) return { ok: false, m: '再多寫一點，用一兩句話說明。', blank: 1 };
+  const hit = q.k.filter(g => g.some(k => v.includes(k.toLowerCase()))).length; return { ok: hit >= q.n, hit, m: `答到 ${hit} 個重點，需要 ${q.n} 個。` };
+}
+/* ---------- 測驗引擎 ---------- */
+function quiz(B, qs, end) {
+  let i = 0, combo = 0; const res = [];
+  const next = () => { if (++i < qs.length) ask(); else end(res); };
+  const ask = () => {
+    const q = qs[i], kind = q.o ? '選擇題' : q.a ? '打出程式碼' : '簡答題'; let tries = 0;
+    B.innerHTML = `<div class="qbar" role="img" aria-label="第 ${i + 1} 題，共 ${qs.length} 題">${qs.map((_, k) => `<i class="${k < i ? (res[k].p ? 'ok' : 'no') : k === i ? 'now' : ''}"></i>`).join('')}</div><p class="kind">第 ${i + 1} 題，${kind}${combo > 1 ? `，連對 ${combo} 題` : ''}</p><p class="qq">${fmt(q.q || q.c || q.s)}</p><div id="qa"></div><div id="qf" aria-live="polite"></div>`;
+    const A = $('#qa', B), Fb = $('#qf', B);
+    const close = p => { res[i] = { q, p }; combo = p === 1 ? combo + 1 : 0; Fb.insertAdjacentHTML('beforeend', `<div class="end"><button class="btn" id="qn">${i + 1 < qs.length ? '下一題' : '看結果'}</button></div>`); $('#qn', B).onclick = next; $('#qn', B).focus({ preventScroll: true }); };
+    if (q.o) {
+      const o = shuffle(q.o.map((x, k) => ({ t: x[0], e: x[1], ok: k === 0 }))); A.innerHTML = `<div class="opts">${o.map((x, k) => `<button class="opt" data-k="${k}">${fmt(x.t)}</button>`).join('')}</div>`;
+      $$('.opt', A).forEach((b, k) => b.onclick = () => { $$('.opt', A).forEach((c, j) => { c.disabled = true; if (o[j].ok) c.classList.add('ok'); else if (j === k) c.classList.add('no'); c.insertAdjacentHTML('beforeend', `<small>${fmt(o[j].e)}</small>`); }); Fb.innerHTML = `<div class="fb ${o[k].ok ? 'ok' : 'no'}"><strong>${o[k].ok ? '答對了！' : '答錯了，綠色的才是正確答案。'}</strong></div>`; close(o[k].ok ? 1 : 0); });
+    } else {
+      const code = !!q.a, id = code ? 'ans-code' : 'ans-text';
+      A.innerHTML = (q.pre ? `<pre class="ctx">${esc(q.pre)}</pre>` : '') + `<textarea class="ans ${code ? 'code' : ''}" id="${id}" rows="${code ? 2 : 4}" ${code ? 'spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"' : ''} aria-label="你的答案" placeholder="${code ? '在這裡打程式碼' : '用自己的話寫，一兩句就可以'}"></textarea>` + (q.post ? `<pre class="ctx" style="margin:0 0 12px">${esc(q.post)}</pre>` : '') + `<div class="row"><button class="btn" id="qs">檢查答案</button>${q.h ? '<button class="btn sub" id="qh">提示</button>' : ''}<button class="btn sub" id="qv">看答案</button></div>`;
+      const T = $('#' + id, B); let hint = false; T.focus({ preventScroll: true });
+      const reveal = `<p>參考答案：</p>${code ? `<pre>${esc(q.a[0])}</pre>` : `<p>${fmt(q.m)}</p>`}`, lock = () => { T.readOnly = true; $$('.row button', A).forEach(b => b.disabled = true); };
+      const go2 = () => { if (T.readOnly) return; const r = code ? gradeCode(q, T.value) : gradeShort(q, T.value); if (r.ok) { lock(); Fb.innerHTML = `<div class="fb ok"><strong>答對了！</strong>${code ? `<p>${q.a.length > 1 && !q.ci ? '其他寫法也可以，參考：' : ''}</p><pre>${esc(q.a[0])}</pre>` : `<p>${r.m}</p>${reveal}<p class="note">簡答是用關鍵概念判分，請再和參考答案比對一次。</p>`}</div>`; close(tries || hint ? .5 : 1); } else { if (!r.blank) tries++; Fb.innerHTML = `<div class="fb no"><strong>${r.blank ? '' : '還沒答對。'}</strong><p>${esc(r.m)}</p>${tries >= 3 ? '<p>卡住了就按「看答案」，看懂再往下走。</p>' : ''}</div>`; } };
+      $('#qs', B).onclick = go2; T.onkeydown = e => { if (code && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); go2(); } };
+      if (q.h) $('#qh', B).onclick = () => { hint = true; Fb.innerHTML = `<div class="fb"><strong>提示</strong><p>${fmt(q.h)}</p></div>`; };
+      $('#qv', B).onclick = () => { lock(); Fb.innerHTML = `<div class="fb">${reveal}</div>`; close(0); };
+    }
+    if (i) $('.qbar', B).scrollIntoView({ block: 'center' });
+  }; ask();
+}
+const pct = r => Math.round(r.reduce((a, x) => a + x.p, 0) / r.length * 100);
+const review = r => { const w = r.filter(x => x.p < 1); return w.length ? `<div class="review"><h3>需要複習的題目</h3>${w.map(({ q }) => `<details><summary>第 ${q.lv} 關：${fmt((q.q || q.c || q.s).split('\n')[0])}</summary>${q.o ? `<p><strong>${fmt(q.o[0][0])}</strong><br>${fmt(q.o[0][1])}</p>` : q.a ? `<pre class="ctx">${esc(q.a[0])}</pre>` : `<p>${fmt(q.m)}</p>`}</details>`).join('')}</div>` : ''; };
+function finish(L, r) {
+  const p = pct(r), n = p >= 90 ? 3 : p >= 75 ? 2 : p >= 60 ? 1 : 0, first = !done(L.id) && n; S.st[L.id] = Math.max(S.st[L.id] || 0, n); S.xp[L.id] = Math.max(S.xp[L.id] || 0, n ? p : 0); sync();
+  const F = { list: '顯示留言', create: '新增留言', valid: '資料驗證', edit: '修改留言', reply: '回覆留言', del: '刪除留言', search: '搜尋', paging: '分頁' };
+  $('#lvbody').innerHTML = `<div class="score"><b>${p}</b><div>${stars(n)}<h3 style="margin-top:8px">${n ? '過關！' : '還差一點，60 分過關'}</h3></div></div>${first && L.feat ? `<p class="keyline" style="margin-top:20px">你的留言板多了新功能：${F[L.feat]}</p>` : ''}${review(r)}<div class="end"><button class="btn sub" id="ra">再考一次</button>${n && L.feat ? '<button class="btn sub" data-go="board">去試新功能</button>' : ''}${n ? `<button class="btn" data-go="${L.id < 14 ? 'lv-' + (L.id + 1) : 'exam'}">${L.id < 14 ? '前往第 ' + (L.id + 1) + ' 關' : '前往總測驗'}</button>` : '<button class="btn" id="rl">回去複習</button>'}</div>`;
+  $('#ra').onclick = () => drawLevel(); if ($('#rl')) $('#rl').onclick = () => { step = 'learn'; drawLevel(); }; if (n) burst(); $('#lvname').scrollIntoView({ block: 'center' });
+}
+/* ---------- 考試 ---------- */
+let exO = { r: 'done', t: ['o', 'a', 's'], n: 10 };
+function drawExam() {
+  const B = $('#exbody'), R = { done: '已通過的關卡', all: '全部 14 關', base: '基礎觀念（1 到 3）', crud: '增刪改查（6 到 12）', adv: '搜尋與分頁（13、14）' }; if (exO.r === 'done' && !Object.values(S.st).some(Boolean)) exO.r = 'all';
+  B.innerHTML = `<form id="exf"><fieldset class="picks"><legend>範圍</legend>${Object.entries(R).map(([k, v]) => `<label><input type="radio" name="r" id="r-${k}" value="${k}" ${exO.r === k ? 'checked' : ''}>${v}</label>`).join('')}</fieldset><fieldset class="picks"><legend>題型</legend>${[['o', '選擇題'], ['a', '打出程式碼'], ['s', '簡答題']].map(([k, v]) => `<label><input type="checkbox" name="t" id="t-${k}" value="${k}" ${exO.t.includes(k) ? 'checked' : ''}>${v}</label>`).join('')}</fieldset><fieldset class="picks"><legend>題數</legend>${[5, 10, 20].map(k => `<label><input type="radio" name="n" id="n-${k}" value="${k}" ${exO.n === k ? 'checked' : ''}>${k} 題</label>`).join('')}</fieldset><button class="btn">開始考試</button><p class="note" id="exn">${S.exam ? `目前最高 ${S.exam} 分。` : ''}10 題以上才會計入最高分。</p></form>`;
+  $('#exf').onsubmit = e => {
+    e.preventDefault(); const d = new FormData(e.target); exO = { r: d.get('r'), t: d.getAll('t'), n: +d.get('n') };
+    const inR = l => ({ done: done(l.id), all: true, base: l.id < 4, crud: l.id > 5 && l.id < 13, adv: l.id > 12 })[exO.r];
+    const pool = LEVELS.filter(inR).flatMap(l => l.quiz.map((q, k) => ({ ...q, lv: l.id, id: l.id + '-' + k }))).filter(q => exO.t.some(t => q[t]));
+    if (!pool.length) { $('#exn').textContent = '這個範圍沒有題目。請至少選一種題型，或改選其他範圍。'; return; }
+    const qs = shuffle(pool).slice(0, exO.n);
+    quiz(B, qs, r => { const p = pct(r), c = r.length >= 10; if (c) S.exam = Math.max(S.exam, p); sync(); if (p >= 80) burst(); const cert = c && p >= 80 && LEVELS.every(l => done(l.id));
+      B.innerHTML = `<div class="score"><b>${p}</b><div><h3>${p >= 80 ? '通過！' : p >= 60 ? '及格，再複習一下更穩' : '先回去複習，再來一次'}</h3><p style="margin:4px 0 0">答對 ${r.filter(x => x.p === 1).length} 題，部分得分 ${r.filter(x => x.p === .5).length} 題，共 ${r.length} 題</p></div></div>${cert ? '<p class="keyline" style="margin-top:20px">證書已經放在地圖頁最下方，可以填上名字後截圖。</p>' : ''}${review(r)}<div class="end"><button class="btn sub" data-go="home">回到地圖</button><button class="btn" id="exa">再考一次</button></div>`; $('#exa').onclick = drawExam; });
+  };
+}
+/* ---------- 我的留言板（模擬器） ---------- */
+let bv = { m: 'index', id: 0, q: '', p: 1, e: {}, err: '', f: {} }, lg = null;
+const FEAT = {}; LEVELS.forEach(l => { if (l.feat) FEAT[l.feat] = l.id; }); const has = f => S.free || done(FEAT[f]);
+const nowS = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}/${z(d.getMonth() + 1)}/${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; };
+const badQ = v => /'/.test(v.replace(/''/g, ''));
+function drawBoard() {
+  const P = $('#page'), lock = (f, n) => `<p class="lockmsg">${n}：通過第 ${FEAT[f]} 關後解鎖</p>`; let url = '/Guestbooks', h = bv.err ? `<div class="err" role="alert">${bv.err}</div>` : '';
+  const fld = (id, l, v, k) => `<div class="fld"><label for="${id}">${l}</label><input id="${id}" value="${esc(v || '')}" autocomplete="off">${bv.e[k] ? `<em>${bv.e[k]}</em>` : ''}</div>`;
+  if (bv.m === 'edit' || bv.m === 'reply') {
+    const m = S.msgs.find(x => x.id === bv.id), re = bv.m === 'reply'; url += `/${re ? 'Reply' : 'Edit'}/${bv.id}`;
+    h += `<h3>${re ? '回覆留言' : '修改留言'}</h3>` + (m.rt ? `<p>此留言已回覆${re ? '' : '無法修改'}，請 <button class="lk" data-a="back">返回列表</button></p>` : `<form id="bf">${re ? `<p>${esc(m.n)}：${esc(m.c)}</p>` + fld('b-r', '回覆內容', bv.f.r, 'r') : fld('b-n', '名字', bv.f.n ?? m.n, 'n') + fld('b-c', '留言內容', bv.f.c ?? m.c, 'c')}<div class="row"><button class="btn">${re ? '回覆留言' : '修改留言'}</button><button type="button" class="lk" data-a="back">返回列表</button></div></form>`);
+  } else {
+    h += '<h3>新增留言</h3>' + (has('create') ? `<form id="bf">${fld('b-n', '名字', bv.f.n, 'n') + fld('b-c', '留言內容', bv.f.c, 'c')}<button class="btn">新增留言</button></form>${has('valid') ? '' : '<p class="note">還沒加上驗證，試試看不填就送出，會發生什麼事。</p>'}` : lock('create', '新增表單')) + '<h3 style="margin-top:28px">留言板</h3>';
+    if (!has('list')) h += lock('list', '留言列表'); else {
+      h += has('search') ? `<form id="bs" class="row" style="margin-bottom:12px"><div class="fld" style="flex:1;margin:0;grid-template-columns:auto 1fr"><label for="b-q">搜尋</label><input id="b-q" value="${esc(bv.q)}"></div><button class="btn sub">搜尋</button></form>` : lock('search', '搜尋');
+      const q = bv.q.toLowerCase(), all = S.msgs.filter(m => !q || [m.n, m.c, m.r].some(x => x.toLowerCase().includes(q))), max = Math.ceil(all.length / 5); if (has('paging')) bv.p = max ? Math.min(Math.max(1, bv.p), max) : 1;
+      const list = has('paging') ? all.slice((bv.p - 1) * 5, bv.p * 5) : all; const qs = [bv.q && 'Search=' + bv.q, bv.p > 1 && 'Page=' + bv.p].filter(Boolean); if (qs.length) url += '?' + qs.join('&');
+      h += list.map(m => `<div class="msg"><p><strong>${esc(m.n) || '（空白名字）'}</strong> <small>${m.t}</small></p><p>${esc(m.c) || '（空白內容）'}</p>${m.rt ? `<p class="re">回覆：${esc(m.r)} <small>${m.rt}</small></p>` : ''}${['edit', 'reply', 'del'].map((a, i) => has(a) ? `<button class="lk" data-a="${a}" data-id="${m.id}">${['修改留言', '回覆留言', '刪除留言'][i]}</button>` : '').join('')}</div>`).join('') || '<p class="msg">資料庫內查無資料</p>';
+      const lk = ['edit', 'reply', 'del'].filter(a => !has(a)); if (lk.length) h += `<div style="margin-top:12px">${lk.map(a => lock(a, { edit: '修改', reply: '回覆', del: '刪除' }[a])).join('')}</div>`;
+      h += has('paging') ? (max > 1 ? `<div class="pg">${bv.p > 1 ? `<button class="lk" data-p="1" aria-label="最前頁">&lt;&lt;</button><button class="lk" data-p="${bv.p - 1}" aria-label="上一頁">&lt;</button>` : ''}${Array.from({ length: max }, (_, i) => i + 1 === bv.p ? `<b>${i + 1}</b>` : `<button class="lk" data-p="${i + 1}">${i + 1}</button>`).join('')}${bv.p < max ? `<button class="lk" data-p="${bv.p + 1}" aria-label="下一頁">&gt;</button><button class="lk" data-p="${max}" aria-label="最後頁">&gt;&gt;</button>` : ''}</div>` : '') : lock('paging', '分頁');
+    }
+    if (!lg) logIndex();
+  }
+  P.innerHTML = h; $('#url').textContent = url; const g = lg || [[], ''];
+  $('#log').innerHTML = `<h3>背後發生的事</h3>${g[0].length ? `<ol>${g[0].map(s => `<li>${fmt(s)}</li>`).join('')}</ol>${g[1] ? '<pre></pre>' : ''}` : '<p>通過第 7 關後，這裡會顯示每次操作執行的步驟與 SQL。</p>'}`; const pr = $('#log pre'); if (pr) pr.textContent = g[1];
+  const v = id => $('#' + id)?.value.trim() ?? '';
+  const f = $('#bf'); if (f) f.onsubmit = e => { e.preventDefault(); bv.m === 'index' ? add(v('b-n'), v('b-c')) : bv.m === 'edit' ? upd(v('b-n'), v('b-c')) : rep(v('b-r')); };
+  const s = $('#bs'); if (s) s.onsubmit = e => { e.preventDefault(); const q = v('b-q'); bv.p = 1; if (badQ(q)) return boom(`SELECT * FROM Guestbooks WHERE Name LIKE '%${q}%' ...`); bv.q = q; bv.err = ''; logIndex(); drawBoard(); };
+}
+function logIndex() { if (!has('list')) return; const w = bv.q ? `WHERE Name LIKE '%${bv.q}%'\n  OR Content LIKE '%${bv.q}%'\n  OR Reply LIKE '%${bv.q}%'` : ''; lg = [['‹Index› 收到請求（GET）', ...(bv.q ? ['把搜尋字放進 ‹Data.Search›'] : []), ...(has('paging') ? ['‹SetMaxPaging› 算總頁數，修正頁碼'] : []), `‹${has('paging') ? 'GetAllDataList' : 'GetDataList'}› 執行 SELECT`, '‹return View(Data)› 交給 Index.cshtml'], has('paging') ? `SELECT * FROM\n  (SELECT row_number() OVER(order by Id) AS sort,*\n   FROM Guestbooks${w ? '\n   ' + w.replace(/\n/g, '\n   ') : ''}) m\nWHERE m.sort BETWEEN ${(bv.p - 1) * 5 + 1} AND ${bv.p * 5};` : `SELECT * FROM Guestbooks${w ? '\n' + w : ''};`]; }
+function boom(sql, m) { bv.err = `<strong>執行時發生錯誤</strong><br>${m || '輸入的單引號把 SQL 文字提早結束了，語法壞掉。這就是課本寫法的弱點，第 8 關的補充有教怎麼用參數解決。'}`; lg = [['送出的 SQL 無法執行', '‹catch› 接到錯誤，再用 ‹throw› 往外丟', '‹finally› 仍然會關閉連線'], sql]; drawBoard(); }
+function check(o, sql) { bv.e = {}; if (has('valid')) { if ('n' in o) { if (!o.n) bv.e.n = '請輸入名字'; else if (o.n.length > 20) bv.e.n = '名字不可超過20字元'; } if ('c' in o) { if (!o.c) bv.e.c = '請輸入留言內容'; else if (o.c.length > 100) bv.e.c = '留言內容不可超過100字元'; } if ('r' in o && o.r.length > 100) bv.e.r = '回覆內容不可超過100字元'; if (Object.keys(bv.e).length) { bv.err = ''; lg = [['瀏覽器依照 Model 的規則檢查', '沒有通過，表單沒有送出，資料庫也沒有被動到'], '']; drawBoard(); return false; } }
+  if ((o.n || '').length > 20 || (o.c || o.r || '').length > 100) { boom(sql, '文字超過資料表設定的長度，資料庫拒絕存入。加上第 9 關的驗證，就能先在畫面擋下來。'); return false; } if (Object.values(o).some(badQ)) { boom(sql); return false; } bv.err = ''; return true; }
+function home(l) { lg = l; bv = { ...bv, m: 'index', e: {}, f: {}, err: '' }; save(); drawBoard(); }
+function add(n, c) { const t = nowS(), sql = `INSERT INTO Guestbooks(Name,Content,CreateTime)\nVALUES ( '${n}', '${c}', '${t}' );`; bv.f = { n, c }; if (!check({ n, c }, sql)) return; S.msgs.push({ id: S.nid++, n, c, t, r: '', rt: '' }); if (has('paging') && !bv.q) bv.p = Math.ceil(S.msgs.length / 5); home([['表單用 POST 送到 ‹Create›', '‹Bind› 只收 Name 和 Content', '‹InsertGuestbooks› 執行 INSERT', '‹RedirectToAction("Index")› 回首頁', ...(!n || !c ? ['沒有驗證，所以空白留言也存進去了'] : [])], sql]); }
+function upd(n, c) { const sql = `UPDATE Guestbooks\nSET Name = '${n}', Content = '${c}'\nWHERE Id = ${bv.id};`; bv.f = { n, c }; if (!check({ n, c }, sql)) return; Object.assign(S.msgs.find(x => x.id === bv.id), { n, c }); home([['表單用 POST 送到 ‹Edit›', '‹CheckUpdate› 確認還沒回覆', '‹UpdateGuestbooks› 執行 UPDATE', '‹RedirectToAction("Index")› 回首頁'], sql]); }
+function rep(r) { const t = nowS(), sql = `UPDATE Guestbooks\nSET Reply = '${r}', ReplyTime = '${t}'\nWHERE Id = ${bv.id};`; bv.f = { r }; if (!check({ r }, sql)) return; Object.assign(S.msgs.find(x => x.id === bv.id), { r, rt: t }); home([['表單用 POST 送到 ‹Reply›', '‹CheckUpdate› 確認還沒回覆', '‹ReplyGuestbooks› 執行 UPDATE', '‹RedirectToAction("Index")› 回首頁'], sql]); }
+$('#page').addEventListener('click', e => {
+  const b = e.target.closest('[data-a],[data-p]'); if (!b) return; const id = +b.dataset.id;
+  if (b.dataset.p) { bv.p = +b.dataset.p; bv.err = ''; logIndex(); drawBoard(); }
+  else if (b.dataset.a === 'back') { bv = { ...bv, m: 'index', e: {}, f: {}, err: '' }; logIndex(); drawBoard(); }
+  else if (b.dataset.a === 'del') { S.msgs = S.msgs.filter(m => m.id !== id); home([['‹Delete› 收到留言編號', '‹DeleteGuestbooks› 執行 DELETE', '‹RedirectToAction("Index")› 回首頁'], `DELETE FROM Guestbooks WHERE Id = ${id};`]); }
+  else { bv = { ...bv, m: b.dataset.a, id, e: {}, f: {}, err: '' }; lg = [[`‹${b.dataset.a === 'edit' ? 'Edit' : 'Reply'}› 收到留言編號（GET）`, '‹GetDataById› 找出這一筆', '‹return View(Data)› 帶進表單'], `SELECT * FROM Guestbooks WHERE Id = ${id};`]; drawBoard(); }
+});
+/* ---------- 單字本 ---------- */
+function drawWords() { const q = $('#wq').value.trim().toLowerCase(), T = { sql: 'SQL', html: 'HTML', gen: '泛型' }; const r = Object.entries(DICT).map(([k, d]) => { const m = /^(sql|html|gen):(.+)$/.exec(k); return { w: m ? m[2] : k, t: m ? T[m[1]] : 'C#', d }; }).filter(x => !q || (x.w + x.d.m + x.d.w).toLowerCase().includes(q)).sort((a, b) => (/^[a-z]/i.test(b.w) - /^[a-z]/i.test(a.w)) || a.w.localeCompare(b.w)); if (q) r.sort((a, b) => b.w.toLowerCase().startsWith(q) - a.w.toLowerCase().startsWith(q)); $('#wl').innerHTML = r.map(x => `<div class="wd"><b>${esc(x.w)}</b><small>${x.t}</small><p>${esc(x.d.m)}</p>${x.d.w ? `<p style="color:var(--soft)">${esc(x.d.w)}</p>` : ''}</div>`).join('') || '<p>找不到這個字。試試英文單字，或換一個中文說法。</p>'; }
+$('#wq').addEventListener('input', drawWords);
+/* ---------- 設定與進度碼 ---------- */
+const enc = () => 'GB1-' + btoa(JSON.stringify([LEVELS.map(l => S.st[l.id] || 0), LEVELS.map(l => S.xp[l.id] || 0), S.exam, S.bug, S.o])).replace(/=+$/, '');
+const num = (v, m) => Math.max(0, Math.min(m, Math.round(+v) || 0));
+$('#rank').onclick = () => {
+  const D = $('#set'); $('#setb').innerHTML = `<p>${esc($('#rank span').innerText.replace('\n', '，'))}</p><label class="sw"><input type="checkbox" id="sfree" ${S.free ? 'checked' : ''}><span><strong>自由模式</strong><br>解鎖全部關卡與留言板功能，適合展示或複習</span></label><label class="sw"><input type="checkbox" id="stoys" ${S.toys ? 'checked' : ''}><span><strong>背景小物件</strong><br>可以拖曳、丟出去，點一下看知識</span></label><p style="margin:14px 0 6px"><label for="pcode"><strong>進度碼</strong>：換手機或電腦時，複製這段文字，到新裝置貼上後按「載入」。</label></p><textarea id="pcode" rows="3" spellcheck="false">${enc()}</textarea><div class="row" style="margin-top:8px"><button class="btn" id="pcp">複製</button><button class="btn sub" id="pld">載入</button></div><p id="pmsg" class="note" role="status"></p><div class="end"><button class="btn sub" id="prs">清除進度</button><button class="btn" id="pok">關閉</button></div>`;
+  D.showModal(); const msg = t => $('#pmsg').textContent = t, re = () => { sync(true); go(cur, true); };
+  $('#sfree').onchange = e => { S.free = e.target.checked; lg = null; re(); }; $('#stoys').onchange = e => { S.toys = e.target.checked; save(); toysOn(); }; $('#pok').onclick = () => D.close();
+  $('#pcp').onclick = async () => { try { await navigator.clipboard.writeText($('#pcode').value); msg('已複製。'); } catch (e) { $('#pcode').select(); msg('已選取文字，請按 Ctrl + C 複製。'); } };
+  $('#pld').onclick = () => { try { const c = $('#pcode').value.trim(); if (!c.startsWith('GB1-')) throw 0; const [a, b, x, g, o] = JSON.parse(atob(c.slice(4))); LEVELS.forEach((l, i) => { S.st[l.id] = num(a[i], 3); S.xp[l.id] = num(b[i], 100); }); S.exam = num(x, 100); S.bug = num(g, 5); S.o = o.filter(k => TOYS.some(t => t[0] === k)); lg = null; re(); msg('進度已載入。'); } catch (e) { msg('這段進度碼不完整。請確認開頭是 GB1-，並且整段都有貼上。'); } };
+  let sure = false; $('#prs').onclick = e => { if (!sure) { sure = true; e.target.textContent = '確定清除？再按一次'; return; } Object.assign(S, { st: {}, xp: {}, w: [], o: [], bug: 0, exam: 0, todo: {}, name: '', msgs: SEED(), nid: 8 }); lg = null; re(); D.close(); toast('進度已清除'); };
+};
+/* ---------- 背景小物件 ---------- */
+const sv = (w, h, s) => `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${s}</svg>`;
+const TOYS = [
+  ['brace', '<b>{ }</b>', '大括號 { }', 'C# 用它決定程式碼的範圍，有開就要有關。'], ['semi', '<b>;</b>', '分號 ;', 'C# 每個敘述的句點，漏掉就編譯失敗。'],
+  ['db', sv(66, 74, '<path d="M4 16v44a29 12 0 0 0 58 0V16z" fill="#c79420"/><path d="M38 28v44a29 12 0 0 0 24-12V16z" fill="#9c700f"/><path d="M4 38a29 12 0 0 0 58 0" fill="none" stroke="#7d580a" stroke-width="3"/><ellipse cx="33" cy="16" rx="29" ry="12" fill="#f0c65a"/>'), '資料庫', '關掉網站，留言還在，因為資料存在這裡。'],
+  ['arrow', '<b>=&gt;</b>', 'Lambda =>', '左邊是輸入，右邊是要拿的東西。'], ['at', '<b>@</b>', 'Razor 的 @', '在 .cshtml 裡，看到 @ 就代表 C# 開始了。'],
+  ['note', sv(70, 66, '<path d="M4 4h62v44L50 62H4z" fill="#e87b5f"/><path d="M50 62V48h16z" fill="#b14f36"/><path d="M14 20h40M14 32h28" stroke="#5d2010" stroke-width="5"/>'), '留言', '一則留言，在程式裡就是一個 Guestbooks 物件。'],
+  ['tag', '<b>&lt;/&gt;</b>', 'HTML 標籤', 'View 最後會變成 HTML，瀏覽器才看得懂。'],
+  ['cur', sv(46, 62, '<path d="M4 4l36 34H24l9 18-9 4-8-18L4 52z" fill="#dcebe9" stroke="#072b33" stroke-width="4" stroke-linejoin="round"/>'), '滑鼠游標', '每點一次連結，就是送出一個 GET 請求。'],
+  ['disk', sv(64, 64, '<path d="M4 4h46l10 10v46H4z" fill="#8a78c4"/><rect x="16" y="4" width="28" height="20" fill="#d9cff3"/><rect x="34" y="7" width="7" height="14" fill="#4b3d7c"/><rect x="13" y="34" width="38" height="26" fill="#f2f7f5"/><path d="M19 43h26M19 51h18" stroke="#8a78c4" stroke-width="4"/>'), 'INSERT', '把資料存進去，就是增刪改查的「增」。'],
+  ['and', '<b>&amp;&amp;</b>', '而且 &&', '兩邊都成立才算數，CheckUpdate 就是靠它。'],
+  ['bug', sv(62, 56, '<path d="M10 14l12 10M52 14L40 24M4 32h14M58 32H44M10 52l12-10M52 52L40 42" stroke="#072b33" stroke-width="5" stroke-linecap="round"/><ellipse cx="31" cy="33" rx="16" ry="20" fill="#ff8566"/><path d="M31 15v38" stroke="#072b33" stroke-width="4"/><circle cx="31" cy="12" r="9" fill="#072b33"/><circle cx="27" cy="10" r="2.500" fill="#fff"/><circle cx="35" cy="10" r="2.500" fill="#fff"/>'), '抓到一隻 bug！', '']];
+let toys = [], keep = [], keepAt = 0, raf = 0, sayT;
+function toysOn() {
+  cancelAnimationFrame(raf); const box = $('#toys'); box.innerHTML = ''; toys = []; if (!S.toys) return;
+  const small = innerWidth < 820, use = small ? TOYS.filter((_, i) => [0, 1, 2, 5, 10].includes(i)) : TOYS;
+  use.forEach((t, i) => { const b = document.createElement('button'); b.className = 'toy' + (S.o.includes(t[0]) ? ' got' : ''); b.innerHTML = t[1]; b.setAttribute('aria-label', t[2]); b.tabIndex = -1; box.append(b); const o = { t, b, w: b.offsetWidth, h: b.offsetHeight, x: (i * .618 % 1) * (innerWidth - 80), y: 70 + ((i * .37 + .1) % 1) * (innerHeight - 160), vx: (i % 2 ? 1 : -1) * (.15 + i % 3 * .08), vy: (i % 3 ? 1 : -1) * .16, r: i * 7 % 24 - 12, drag: null }; toys.push(o);
+    b.onpointerdown = e => { b.setPointerCapture(e.pointerId); o.drag = { dx: e.clientX - o.x, dy: e.clientY - o.y, sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY }; o.vx = o.vy = 0; };
+    b.onpointermove = e => { const d = o.drag; if (!d) return; o.vx = (e.clientX - d.lx) * .7; o.vy = (e.clientY - d.ly) * .7; d.lx = e.clientX; d.ly = e.clientY; o.x = e.clientX - d.dx; o.y = e.clientY - d.dy; if (calm) put(o); };
+    b.onpointerup = b.onpointercancel = e => { const d = o.drag; o.drag = null; if (d && e.type === 'pointerup' && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 6) poke(o); }; put(o); });
+  keepAt = 0; for (let i = 0; i < 260; i++) stepT(i ? 0 : 1e9); toys.forEach(put); if (!calm) raf = requestAnimationFrame(tickT);
+}
+const put = o => o.b.style.transform = `translate(${o.x.toFixed(1)}px,${o.y.toFixed(1)}px) rotate(${o.r.toFixed(1)}deg)`;
+function poke(o) {
+  const k = o.t[0], s = $('#say'); let d = o.t[3];
+  if (k === 'bug') { if (S.bug < 5) S.bug++; d = S.bug < 5 ? `加 5 分。再抓 ${5 - S.bug} 隻，就能拿到徽章。` : '五隻都抓完了，程式很乾淨。'; o.x = Math.random() * (innerWidth - 80); o.y = 80 + Math.random() * (innerHeight - 200); put(o); } else if (!S.o.includes(k)) { S.o.push(k); o.b.classList.add('got'); d += '（加 5 分）'; o.vy = -5; } else o.vy = -5;
+  s.innerHTML = `<strong></strong><span></span>`; s.firstChild.textContent = o.t[2]; s.lastChild.textContent = d; s.hidden = false; s.style.left = Math.max(12, Math.min(innerWidth - 285, o.x)) + 'px'; s.style.top = Math.max(70, Math.min(innerHeight - 170, o.y + o.h + 8)) + 'px'; clearTimeout(sayT); sayT = setTimeout(() => s.hidden = true, 3600); sync();
+}
+const tickT = now => { raf = requestAnimationFrame(tickT); if (!document.hidden) stepT(now); };
+function stepT(now) {
+  if (now - keepAt > 400) { keepAt = now; keep = $$('.view.show [data-keep]').map(e => e.getBoundingClientRect()).filter(r => r.bottom > 0 && r.top < innerHeight); }
+  const W = innerWidth, H = innerHeight;
+  for (const o of toys) { if (o.drag) { put(o); continue; }
+    const cx = o.x + o.w / 2, cy = o.y + o.h / 2; for (const r of keep) if (cx > r.left - 40 && cx < r.right + 40 && cy > r.top - 40 && cy < r.bottom + 40) { const l = cx - r.left, R = r.right - cx, t = cy - r.top, b = r.bottom - cy, L2 = r.left < o.w ? 1e4 : l, R2 = W - r.right < o.w ? 1e4 : R, t2 = r.top - 60 < o.h ? 1e4 : t, m = Math.min(L2, R2, t2, b); if (m === l) o.vx -= .2; else if (m === R) o.vx += .2; else if (m === t) o.vy -= .2; else o.vy += .2; }
+    for (const p of toys) if (p !== o) { const dx = cx - p.x - p.w / 2, dy = cy - p.y - p.h / 2, d = Math.hypot(dx, dy) || 1; if (d < 70) { o.vx += dx / d * .05; o.vy += dy / d * .05; } }
+    const sp = Math.hypot(o.vx, o.vy), base = o.t[0] === 'bug' ? .7 : .28; if (sp > base) { o.vx *= .975; o.vy *= .975; } else if (sp < base * .6) { o.vx = (o.vx || .1) * 1.05; o.vy = (o.vy || .1) * 1.05; }
+    o.x += o.vx; o.y += o.vy; if (o.x < 0) { o.x = 0; o.vx = Math.abs(o.vx) * .8; } if (o.x > W - o.w) { o.x = W - o.w; o.vx = -Math.abs(o.vx) * .8; } if (o.y < 60) { o.y = 60; o.vy = Math.abs(o.vy) * .8; } if (o.y > H - o.h) { o.y = H - o.h; o.vy = -Math.abs(o.vy) * .8; } o.r += o.vx * .25; put(o); }
+}
+let rz, lastW = innerWidth; addEventListener('resize', () => { if (innerWidth === lastW) return; lastW = innerWidth; clearTimeout(rz); rz = setTimeout(toysOn, 300); });
+/* ---------- 開始 ---------- */
+addEventListener('scroll', () => document.body.classList.toggle('past', cur === 'home' && scrollY > innerHeight * .55), { passive: true });
+sync(true); let first = location.hash.slice(1) || 'home';
+const hotr = window.claude && window.claude.hot; if (hotr && hotr.snapshot) hotr.snapshot(() => ({ v: cur, step, ex: $('#ans-text')?.value || '' }));
+const start = d => { if (d && d.v) { step = d.step || 'learn'; go(d.v, true); if (d.ex && $('#ans-text')) $('#ans-text').value = d.ex; } else go(first); };
+if (hotr && hotr.ready) hotr.ready(start); else start();
+requestAnimationFrame(toysOn);
+}
+</script>
+</body>
+</html>
